@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Odd &amp; Even Orchard</title>
+  <style>
+    @font-face {
+      font-family: 'Lilita One';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --wood-dark: #4e2b16;
+      --wood-mid: #7d4723;
+      --wood-light: #b9753c;
+      --wood-highlight: #e3a764;
+      --parchment: #fff6e0;
+      --parchment-deep: #f4e1b8;
+      --apple-red: #c9332b;
+      --apple-red-dark: #8f1d17;
+      --apple-gold: #e6a817;
+      --orchard-green: #458a34;
+      --orchard-green-dark: #2c5e20;
+      --frost-blue: #4ea8de;
+      --ink: #3a1f0f;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2e4a1f;
+      font-family: 'Varela Round', sans-serif;
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .wood-panel {
+      background: linear-gradient(180deg, var(--parchment) 0%, var(--parchment-deep) 100%);
+      border: 4px solid var(--wood-dark);
+      box-shadow:
+        inset 0 0 0 3px var(--wood-highlight),
+        0 6px 0 rgba(58, 31, 15, 0.35),
+        0 10px 22px rgba(24, 12, 4, 0.35);
+      border-radius: 16px;
+      pointer-events: auto;
+    }
+
+    .wood-bar {
+      background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood-mid) 100%);
+      border: 3px solid var(--wood-dark);
+      box-shadow: inset 0 2px 0 rgba(255, 232, 185, 0.45), 0 4px 0 rgba(48, 24, 10, 0.45);
+      border-radius: 12px;
+      color: #fff8e7;
+      text-shadow: 0 2px 0 rgba(48, 24, 10, 0.85);
+      pointer-events: auto;
+    }
+
+    .display-font {
+      font-family: 'Lilita One', cursive;
+      letter-spacing: 0.02em;
+    }
+
+    /* Top HUD */
+    #hud-top {
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding-left: 52px; /* clear top-left host menu safe zone */
+    }
+
+    #hud-top.visible {
+      display: flex;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .hud-pill {
+      padding: 5px 11px;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .hud-pill strong {
+      font-family: 'Lilita One', cursive;
+      font-size: 16px;
+      font-weight: 400;
+      color: #ffe89e;
+    }
+
+    .weather-pill {
+      background: linear-gradient(180deg, #5d8b3e 0%, #3d6424 100%);
+    }
+    .weather-pill.leaf_gust {
+      background: linear-gradient(180deg, #d9822b 0%, #a35312 100%);
+    }
+    .weather-pill.frosty {
+      background: linear-gradient(180deg, #4da2d6 0%, #2b6b99 100%);
+    }
+    .weather-pill.rain {
+      background: linear-gradient(180deg, #4b7bb0 0%, #2d4e78 100%);
+    }
+
+    .icon-btn {
+      min-width: 40px;
+      min-height: 36px;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-family: 'Lilita One', cursive;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease;
+    }
+    .icon-btn:active {
+      transform: translateY(2px) scale(0.96);
+    }
+
+    /* VIP Order Card */
+    #vip-card {
+      position: fixed;
+      top: 58px;
+      right: max(12px, env(safe-area-inset-right));
+      width: 252px;
+      padding: 8px 10px;
+      display: none;
+      align-items: center;
+      gap: 9px;
+      z-index: 22;
+      animation: slideInRight 0.28s ease-out;
+    }
+    #vip-card.visible {
+      display: flex;
+    }
+    @keyframes slideInRight {
+      from { transform: translateX(40px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .vip-avatar {
+      width: 54px;
+      height: 54px;
+      flex: 0 0 54px;
+      border-radius: 12px;
+      border: 3px solid var(--wood-dark);
+      background-color: #f3d79e;
+      background-image: url('assets/sprites/vip_portraits_4x1.png');
+      background-size: 400% 100%;
+      background-repeat: no-repeat;
+    }
+    .vip-avatar.grandma { background-position: 0% 0%; }
+    .vip-avatar.baron { background-position: 33.333% 0%; }
+    .vip-avatar.ranger { background-position: 66.666% 0%; }
+
+    .vip-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .vip-name {
+      font-family: 'Lilita One', cursive;
+      font-size: 15px;
+      color: var(--apple-red-dark);
+      line-height: 1.1;
+    }
+    .vip-quote {
+      font-size: 12px;
+      line-height: 1.25;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+    .vip-tag {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 7px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--apple-gold);
+      color: var(--wood-dark);
+      border: 2px solid var(--wood-dark);
+    }
+
+    /* Bottom Twin-Tray Workbench & Chute Controls */
+    #workbench {
+      display: none;
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 8px 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    #workbench.visible {
+      display: flex;
+    }
+
+    .chute-btn {
+      flex: 0 0 148px;
+      min-height: 68px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      border: 4px solid var(--wood-dark);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #fffef5;
+      text-shadow: 0 2px 0 rgba(36, 16, 6, 0.85);
+      box-shadow: inset 0 3px 0 rgba(255,255,255,0.3), 0 5px 0 rgba(48, 24, 10, 0.5);
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+    .chute-btn:hover {
+      filter: brightness(1.06);
+    }
+    .chute-btn:active {
+      transform: translateY(3px) scale(0.97);
+    }
+    .chute-btn.even-btn {
+      background: linear-gradient(180deg, #52a43d 0%, #347024 100%);
+    }
+    .chute-btn.odd-btn {
+      background: linear-gradient(180deg, #dc4c36 0%, #a1261a 100%);
+    }
+    .chute-btn .chute-title {
+      font-family: 'Lilita One', cursive;
+      font-size: 21px;
+      line-height: 1.05;
+    }
+    .chute-btn .chute-sub {
+      font-size: 12px;
+      opacity: 0.95;
+      margin-top: 2px;
+    }
+
+    .tray-center {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tray-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tray-label {
+      font-family: 'Lilita One', cursive;
+      font-size: 16px;
+      color: var(--wood-dark);
+    }
+    .tray-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mini-wood-btn {
+      padding: 5px 10px;
+      min-height: 32px;
+      border-radius: 10px;
+      border: 3px solid var(--wood-dark);
+      background: linear-gradient(180deg, #f2be54 0%, #d48e22 100%);
+      color: var(--wood-dark);
+      font-family: 'Lilita One', cursive;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(58, 31, 15, 0.4);
+    }
+    .mini-wood-btn:active {
+      transform: translateY(2px);
+    }
+
+    .tray-slots-wrap {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 46px;
+      padding: 5px 8px;
+      background: rgba(125, 71, 35, 0.14);
+      border: 2px dashed rgba(78, 43, 22, 0.4);
+      border-radius: 10px;
+    }
+
+    .twin-slot-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px 5px;
+      background: linear-gradient(180deg, #d79c5b 0%, #b57337 100%);
+      border: 2px solid var(--wood-dark);
+      border-radius: 8px;
+      box-shadow: inset 0 1px 0 rgba(255,240,210,0.5);
+    }
+    .twin-slot-box.leftover {
+      background: linear-gradient(180deg, #f7d27a 0%, #e09c34 100%);
+      border-color: var(--apple-red-dark);
+      animation: pulseLeftover 1s infinite alternate;
+    }
+    @keyframes pulseLeftover {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    .apple-chip {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .apple-chip:hover {
+      transform: scale(1.15);
+    }
+
+    .loose-apple-btn {
+      width: 30px;
+      height: 30px;
+      padding: 2px;
+      border: 2px solid rgba(78, 43, 22, 0.35);
+      border-radius: 8px;
+      background: rgba(255, 248, 232, 0.75);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .loose-apple-btn img {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+    }
+
+    .tray-hint {
+      font-size: 12px;
+      color: #6a3d1e;
+      font-weight: 700;
+    }
+
+    /* Fullscreen Centered Modals (Title, Jam, Upgrades, Round End, Game Over) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(34, 20, 8, 0.42);
+      z-index: 30;
+      pointer-events: auto;
+    }
+    .overlay-backdrop.visible {
+      display: flex;
+    }
+    /* Jam panel sits semi-transparently so players can still click squirrels in the yard! */
+    #jam-overlay {
+      background: transparent;
+      pointer-events: none;
+      align-items: flex-end;
+      padding-bottom: 18px;
+    }
+
+    .modal-card {
+      width: min(560px, 94vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      padding: 20px 24px;
+      text-align: center;
+    }
+
+    .game-title {
+      font-family: 'Lilita One', cursive;
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 1.05;
+      color: var(--apple-red);
+      text-shadow:
+        0 3px 0 var(--wood-dark),
+        0 -1px 0 #fff4cf,
+        2px 0 0 var(--wood-dark),
+        -2px 0 0 var(--wood-dark);
+      margin: 0 0 6px;
+    }
+
+    .game-subtitle {
+      font-size: 15px;
+      color: var(--wood-mid);
+      font-weight: 700;
+      margin: 0 0 14px;
+    }
+
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 12px 0 16px;
+      text-align: left;
+    }
+    .rule-box {
+      background: rgba(185, 117, 60, 0.16);
+      border: 2px solid rgba(78, 43, 22, 0.35);
+      border-radius: 12px;
+      padding: 9px 10px;
+      font-size: 13px;
+      line-height: 1.3;
+    }
+    .rule-box strong {
+      display: block;
+      font-family: 'Lilita One', cursive;
+      font-size: 15px;
+      color: var(--wood-dark);
+      margin-bottom: 3px;
+    }
+
+    .primary-cta {
+      min-width: 210px;
+      min-height: 52px;
+      padding: 12px 26px;
+      border-radius: 14px;
+      border: 4px solid var(--wood-dark);
+      background: linear-gradient(180deg, #62b846 0%, #3a7f26 100%);
+      color: #fffef5;
+      font-family: 'Lilita One', cursive;
+      font-size: 24px;
+      letter-spacing: 0.03em;
+      text-shadow: 0 2px 0 rgba(36, 16, 6, 0.85);
+      box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), 0 5px 0 var(--wood-dark);
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+    .primary-cta:hover { filter: brightness(1.06); }
+    .primary-cta:active { transform: translateY(3px); }
+
+    .primary-cta.red {
+      background: linear-gradient(180deg, #e05038 0%, #a52418 100%);
+    }
+
+    /* Jam Panel */
+    .jam-card {
+      width: min(520px, 94vw);
+      padding: 14px 18px;
+      text-align: center;
+      pointer-events: auto;
+      border-color: var(--apple-red-dark);
+    }
+    .jam-progress-track {
+      width: 100%;
+      height: 18px;
+      background: rgba(78, 43, 22, 0.25);
+      border: 3px solid var(--wood-dark);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 8px 0 10px;
+    }
+    .jam-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f0b12b 0%, #62b846 100%);
+      transition: width 0.08s ease;
+    }
+    .puzzle-choices {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    /* Upgrade Cards */
+    .upgrade-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0 16px;
+    }
+    .upgrade-card {
+      background: #fff9ec;
+      border: 3px solid var(--wood-dark);
+      border-radius: 14px;
+      padding: 11px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      text-align: center;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .upgrade-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 rgba(78, 43, 22, 0.35);
+    }
+    .upgrade-card.owned {
+      background: #e9f5de;
+      border-color: var(--orchard-green-dark);
+    }
+    .upgrade-title {
+      font-family: 'Lilita One', cursive;
+      font-size: 16px;
+      color: var(--wood-dark);
+    }
+    .upgrade-desc {
+      font-size: 12px;
+      line-height: 1.3;
+      color: #5b3318;
+    }
+    .upgrade-cost {
+      font-family: 'Lilita One', cursive;
+      font-size: 14px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: var(--apple-gold);
+      color: var(--wood-dark);
+      border: 2px solid var(--wood-dark);
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 10px 0 14px;
+    }
+    .stat-badge {
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: rgba(185, 117, 60, 0.18);
+      border: 2px solid rgba(78, 43, 22, 0.35);
+      font-size: 14px;
+    }
+    .stat-badge strong {
+      font-family: 'Lilita One', cursive;
+      font-size: 17px;
+      color: var(--apple-red-dark);
+    }
+
+    /* Toast feedback banner */
+    #toast-banner {
+      position: fixed;
+      top: 58px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-14px);
+      padding: 7px 16px;
+      font-family: 'Lilita One', cursive;
+      font-size: 17px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 25;
+      white-space: nowrap;
+    }
+    #toast-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 860px) {
+      .hud-pill {
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+      .hud-pill strong { font-size: 14px; }
+      #vip-card {
+        width: 210px;
+        padding: 6px 8px;
+        top: 50px;
+      }
+      .vip-avatar { width: 42px; height: 42px; flex-basis: 42px; }
+      .chute-btn {
+        flex: 0 0 116px;
+        min-height: 58px;
+        padding: 6px;
+      }
+      .chute-btn .chute-title { font-size: 18px; }
+      .chute-btn .chute-sub { font-size: 11px; }
+      .rules-grid, .upgrade-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-height: 440px) {
+      #workbench {
+        padding: 5px 8px;
+      }
+      .tray-slots-wrap {
+        min-height: 36px;
+        padding: 3px 6px;
+      }
+      .chute-btn {
+        min-height: 50px;
+      }
+      .modal-card {
+        padding: 12px 16px;
+      }
+      .jam-card {
+        width: min(440px, 90vw);
+        padding: 8px 14px;
+      }
+      .jam-card .primary-cta {
+        min-height: 42px;
+        padding: 8px 18px;
+        font-size: 19px;
+      }
+      .rules-grid {
+        grid-template-columns: repeat(3, 1fr);
+        margin: 8px 0 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <div id="hud-top">
+      <div class="hud-group">
+        <div class="wood-bar hud-pill">Round <strong id="hud-round">1/5</strong></div>
+        <div class="wood-bar hud-pill">Sorted <strong id="hud-goal">0/6</strong></div>
+        <div class="wood-bar hud-pill">Score <strong id="hud-score">0</strong></div>
+        <div class="wood-bar hud-pill">Streak <strong id="hud-streak">x1</strong></div>
+        <div class="wood-bar hud-pill">Chutes <strong id="hud-lives">♥♥♥</strong></div>
+      </div>
+      <div class="hud-group">
+        <div class="wood-bar hud-pill">Coins <strong id="hud-coins">0</strong></div>
+        <div class="wood-bar hud-pill weather-pill" id="hud-weather">Sunny</div>
+        <button class="wood-bar icon-btn" id="btn-mute" type="button" aria-label="Toggle Sound">SFX</button>
+      </div>
+    </div>
+
+    <!-- Bottom Twin-Tray Workbench -->
+    <div class="wood-panel" id="workbench">
+      <button class="chute-btn even-btn" id="btn-even" type="button">
+        <span class="chute-title">EVEN</span>
+        <span class="chute-sub">All Paired! [E]</span>
+      </button>
+
+      <div class="tray-center">
+        <div class="tray-header">
+          <span class="tray-label" id="tray-title">Inspect Basket</span>
+          <div class="tray-actions">
+            <button class="mini-wood-btn" id="btn-pair-two" type="button">Pair 2!</button>
+            <button class="mini-wood-btn" id="btn-pair-all" type="button">Auto-Pair</button>
+          </div>
+        </div>
+        <div class="tray-slots-wrap" id="tray-slots"></div>
+        <div class="tray-hint" id="tray-hint">Tap apples to pair into 2-slot twin crates, then sort EVEN or ODD!</div>
+      </div>
+
+      <button class="chute-btn odd-btn" id="btn-odd" type="button">
+        <span class="chute-title">ODD</span>
+        <span class="chute-sub">1 Leftover! [O]</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- VIP Order Card -->
+  <div class="wood-panel" id="vip-card">
+    <div class="vip-avatar grandma" id="vip-avatar"></div>
+    <div class="vip-info">
+      <div class="vip-name" id="vip-name">Grandma Higgins</div>
+      <div class="vip-quote" id="vip-quote">Bring me an EVEN basket for twin-apple pie!</div>
+      <span class="vip-tag" id="vip-tag">+150 BONUS</span>
+    </div>
+  </div>
+
+  <!-- Floating Toast -->
+  <div class="wood-bar" id="toast-banner">Great Pair!</div>
+
+  <!-- Title Overlay -->
+  <div class="overlay-backdrop visible" id="title-overlay">
+    <div class="wood-panel modal-card">
+      <h1 class="game-title">ODD &amp; EVEN ORCHARD</h1>
+      <p class="game-subtitle">Pair Apples into Twin-Crates &amp; Sort the Autumn Harvest!</p>
+      <div class="rules-grid">
+        <div class="rule-box">
+          <strong>1. Pair Apples</strong>
+          Tap apples into 2-slot trays — or test sums of two baskets!
+        </div>
+        <div class="rule-box">
+          <strong>2. Sort the Chutes</strong>
+          All paired = <b>EVEN</b>.<br>1 leftover = <b>ODD</b>! Steer cart or tap chutes.
+        </div>
+        <div class="rule-box">
+          <strong>3. Weather &amp; Jams</strong>
+          Clear leaf gusts, crack frost, shoo squirrels, and serve VIPs!
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-badge">Best Score: <strong id="title-best">0</strong></div>
+        <div class="stat-badge" id="title-controls-badge">Controls: WASD / Arrows + Click or Tap</div>
+      </div>
+      <button class="primary-cta" id="btn-start" type="button">START HARVEST</button>
+    </div>
+  </div>
+
+  <!-- Chute Jam Overlay -->
+  <div class="overlay-backdrop" id="jam-overlay">
+    <div class="wood-panel jam-card">
+      <div class="display-font" style="font-size:24px;color:var(--apple-red);" id="jam-title">CHUTE JAMMED!</div>
+      <div style="font-size:14px;font-weight:700;margin-top:3px;" id="jam-reason">7 apples = 3 pairs + 1 leftover (ODD)!</div>
+      <div class="jam-progress-track"><div class="jam-progress-fill" id="jam-fill"></div></div>
+      <div id="jam-tap-section">
+        <button class="primary-cta red" id="btn-unjam" type="button">TAP TO UNJAM! [SPACE]</button>
+        <div style="font-size:12px;margin-top:6px;color:#6a3d1e;font-weight:700;" id="jam-squirrel-hint">
+          Watch out! Tap scampering squirrels on the yard to shoo them away!
+        </div>
+      </div>
+      <div id="jam-puzzle-section" style="display:none;">
+        <div class="display-font" style="font-size:18px;color:var(--wood-dark);" id="jam-puzzle-q">Quick Gate Check: Is 6 EVEN or ODD?</div>
+        <div class="puzzle-choices">
+          <button class="primary-cta" style="min-width:130px;font-size:20px;" id="btn-puzzle-even" type="button">EVEN</button>
+          <button class="primary-cta red" style="min-width:130px;font-size:20px;" id="btn-puzzle-odd" type="button">ODD</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Between-Round Upgrade Barn Overlay -->
+  <div class="overlay-backdrop" id="upgrade-overlay">
+    <div class="wood-panel modal-card">
+      <div class="display-font" style="font-size:30px;color:var(--orchard-green-dark);" id="upgrade-header">ROUND 1 COMPLETE!</div>
+      <div class="stats-row" id="upgrade-stats"></div>
+      <div style="font-size:14px;font-weight:700;color:var(--wood-mid);">Equip an Orchard Upgrade with your Cider Coins:</div>
+      <div class="upgrade-grid" id="upgrade-grid"></div>
+      <button class="primary-cta" id="btn-next-round" type="button">NEXT ROUND</button>
+    </div>
+  </div>
+
+  <!-- Game Over / Victory Overlay -->
+  <div class="overlay-backdrop" id="gameover-overlay">
+    <div class="wood-panel modal-card">
+      <div class="display-font" style="font-size:34px;color:var(--apple-red);" id="go-title">HARVEST COMPLETE!</div>
+      <p style="font-size:15px;font-weight:700;margin:4px 0 12px;color:var(--wood-mid);" id="go-subtitle">Great job sorting the autumn orchard!</p>
+      <div class="stats-row" id="go-stats"></div>
+      <button class="primary-cta" id="btn-restart" type="button">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

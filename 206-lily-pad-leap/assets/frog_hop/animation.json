@@ -1,0 +1,80 @@
+{
+  "anims": [
+    {
+      "key": "frog_hop",
+      "type": "frame",
+      "frameRate": 10,
+      "repeat": -1,
+      "frames": [
+        {
+          "key": "frog_hop__f000",
+          "frame": "__BASE"
+        },
+        {
+          "key": "frog_hop__f001",
+          "frame": "__BASE"
+        },
+        {
+          "key": "frog_hop__f002",
+          "frame": "__BASE"
+        },
+        {
+          "key": "frog_hop__f003",
+          "frame": "__BASE"
+        },
+        {
+          "key": "frog_hop__f004",
+          "frame": "__BASE"
+        },
+        {
+          "key": "frog_hop__f005",
+          "frame": "__BASE"
+        },
+        {
+          "key": "frog_hop__f006",
+          "frame": "__BASE"
+        },
+        {
+          "key": "frog_hop__f007",
+          "frame": "__BASE"
+        },
+        {
+          "key": "frog_hop__f008",
+          "frame": "__BASE"
+        },
+        {
+          "key": "frog_hop__f009",
+          "frame": "__BASE"
+        },
+        {
+          "key": "frog_hop__f010",
+          "frame": "__BASE"
+        },
+        {
+          "key": "frog_hop__f011",
+          "frame": "__BASE"
+        },
+        {
+          "key": "frog_hop__f012",
+          "frame": "__BASE"
+        }
+      ]
+    }
+  ],
+  "cycleSeconds": 1.3,
+  "strideHeights": 1.64,
+  "textureSize": [
+    256,
+    128
+  ],
+  "contentBox": [
+    38,
+    27,
+    218,
+    124
+  ],
+  "origin": [
+    0.5,
+    0.9688
+  ]
+}

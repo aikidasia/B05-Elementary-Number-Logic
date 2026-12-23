@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Clockwork Woodshop</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+      "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"
+    }
+  }
+  </script>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --wood-dark: #4a2c18;
+      --wood-mid: #7a4b2a;
+      --wood-light: #e8c99b;
+      --parchment: #fdf4e3;
+      --brass-bright: #f4c95d;
+      --brass-mid: #c8922d;
+      --brass-dark: #7d5414;
+      --crimson: #d9383a;
+      --cobalt: #2b6cb0;
+      --sunshine: #eab308;
+      --forest: #2d8a4e;
+      --ink: #2b180b;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2e1b0e;
+      font-family: 'VarelaRound', sans-serif;
+      color: var(--ink);
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    #game-canvas.dragging {
+      cursor: grabbing;
+    }
+
+    /* Diegetic UI Overlay Layer */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+      z-index: 10;
+    }
+
+    .wood-plaque {
+      background: linear-gradient(180deg, #6b3f20 0%, #4d2c15 100%);
+      border: 3px solid var(--brass-mid);
+      box-shadow:
+        0 4px 0 #2e180a,
+        0 8px 18px rgba(24, 12, 4, 0.45),
+        inset 0 1px 0 rgba(255, 232, 175, 0.35);
+      border-radius: 14px;
+      color: var(--parchment);
+    }
+
+    .parchment-pill {
+      background: linear-gradient(180deg, #fff8eb 0%, #f3dfb9 100%);
+      border: 2.5px solid var(--wood-mid);
+      box-shadow:
+        0 3px 0 #4a2c18,
+        0 6px 14px rgba(34, 18, 6, 0.32);
+      border-radius: 14px;
+      color: var(--ink);
+    }
+
+    .brass-btn {
+      pointer-events: auto;
+      font-family: 'LilitaOne', sans-serif;
+      letter-spacing: 0.4px;
+      font-size: 16px;
+      color: #2b1608;
+      background: linear-gradient(180deg, #ffe082 0%, #dfa234 65%, #be7f1a 100%);
+      border: 2.5px solid #6b430b;
+      border-radius: 12px;
+      padding: 9px 15px;
+      min-height: 44px;
+      min-width: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow:
+        0 3px 0 #5b3808,
+        0 5px 10px rgba(0, 0, 0, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .brass-btn:hover {
+      filter: brightness(1.06);
+    }
+    .brass-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #5b3808, 0 2px 5px rgba(0, 0, 0, 0.25);
+    }
+    .brass-btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .brass-btn.wood-style {
+      background: linear-gradient(180deg, #87522c 0%, #5e361a 100%);
+      color: var(--parchment);
+      border-color: var(--brass-mid);
+      box-shadow: 0 3px 0 #2c1709, 0 5px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .brass-btn.primary-green {
+      background: linear-gradient(180deg, #48b86f 0%, #2d8a4e 100%);
+      color: #fffdf7;
+      border-color: #1a542f;
+      box-shadow: 0 4px 0 #164427, 0 6px 14px rgba(0, 0, 0, 0.32);
+    }
+
+    .brass-btn.primary-red {
+      background: linear-gradient(180deg, #ef5355 0%, #c62a2c 100%);
+      color: #fffdf7;
+      border-color: #7c181a;
+      box-shadow: 0 3px 0 #661314;
+    }
+
+    .brass-btn.primary-blue {
+      background: linear-gradient(180deg, #4c8fd6 0%, #2b6cb0 100%);
+      color: #fffdf7;
+      border-color: #19426e;
+      box-shadow: 0 3px 0 #15365a;
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+    #hud-top.hidden, #hud-bottom.hidden {
+      display: none !important;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    #goal-banner {
+      padding: 8px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      max-width: 440px;
+      pointer-events: none;
+    }
+    #goal-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 20px;
+      color: #4a240c;
+      line-height: 1.15;
+    }
+    #goal-subtitle {
+      font-size: 13.5px;
+      color: #5b371b;
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+
+    #gear-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      min-height: 44px;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 20px;
+      color: var(--brass-bright);
+      text-shadow: 0 2px 3px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Feedback Toast (for flat vs curved / snap hints) */
+    #feedback-toast {
+      position: fixed;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      padding: 9px 18px;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 17px;
+      letter-spacing: 0.3px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 25;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow-wrap: break-word;
+      white-space: normal;
+      text-align: center;
+    }
+    #feedback-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    #feedback-toast.good {
+      background: linear-gradient(180deg, #3da460 0%, #267542 100%);
+      border: 2.5px solid #ffe082;
+      color: #fffef9;
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+    #feedback-toast.warn {
+      background: linear-gradient(180deg, #df483c 0%, #b52b22 100%);
+      border: 2.5px solid #ffd58a;
+      color: #fffef9;
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+    #feedback-toast.info {
+      background: linear-gradient(180deg, #6b3f20 0%, #4d2c15 100%);
+      border: 2.5px solid var(--brass-bright);
+      color: var(--parchment);
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Bottom Contextual Action Bar */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    #piece-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    #selected-label {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 16px;
+      color: var(--brass-bright);
+      padding: 0 6px;
+      min-width: 105px;
+      text-align: center;
+    }
+
+    #progress-badge {
+      padding: 9px 14px;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 16px;
+      color: var(--parchment);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Title Overlay over Live 3D Workbench */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(35, 19, 8, 0.18) 0%, rgba(28, 14, 5, 0.56) 100%);
+      z-index: 40;
+      padding: 20px;
+      pointer-events: auto;
+    }
+    #title-overlay.hidden {
+      display: none !important;
+    }
+
+    .title-card {
+      max-width: 470px;
+      width: 100%;
+      padding: 26px 28px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .title-badge {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--brass-bright);
+      background: rgba(34, 18, 7, 0.55);
+      border: 1.5px solid var(--brass-mid);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .title-heading {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(34px, 5vw, 48px);
+      line-height: 1.05;
+      margin: 0;
+      color: #ffdf82;
+      text-shadow: 0 3px 0 #4a260b, 0 6px 14px rgba(0, 0, 0, 0.45);
+    }
+    .title-desc {
+      margin: 0;
+      font-size: 15.5px;
+      line-height: 1.4;
+      color: #f9ebd2;
+    }
+    .title-play-btn {
+      margin-top: 6px;
+      font-size: 24px;
+      padding: 13px 40px;
+      min-height: 54px;
+      border-radius: 16px;
+    }
+
+    /* Celebration Banner */
+    #celebrate-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 24px 18px calc(24px + var(--safe-bottom));
+      z-index: 30;
+      pointer-events: none;
+    }
+    #celebrate-overlay.hidden {
+      display: none !important;
+    }
+    .celebrate-card {
+      pointer-events: auto;
+      padding: 18px 24px;
+      max-width: 500px;
+      width: 100%;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .celebrate-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 28px;
+      color: #ffe285;
+      text-shadow: 0 2px 0 #3f200a;
+      margin: 0;
+    }
+    .celebrate-sub {
+      margin: 0;
+      font-size: 15px;
+      color: #f9ebd2;
+    }
+    .celebrate-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    /* Modals (Puzzle Selector & Workbench Tools) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 12, 4, 0.62);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+      pointer-events: auto;
+    }
+    .modal-backdrop.hidden {
+      display: none !important;
+    }
+    .modal-panel {
+      width: 100%;
+      max-width: 640px;
+      max-height: 84dvh;
+      overflow-y: auto;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 26px;
+      color: #ffe285;
+      margin: 0;
+    }
+    .section-label {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 16px;
+      color: #f4c95d;
+      letter-spacing: 0.4px;
+      margin: 4px 0 2px;
+    }
+    .puzzle-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 10px;
+    }
+    .puzzle-card {
+      pointer-events: auto;
+      cursor: pointer;
+      padding: 11px 10px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #fff8eb 0%, #efdbb5 100%);
+      border: 2.5px solid #8a562c;
+      color: var(--ink);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: transform 0.1s ease, border-color 0.12s ease;
+    }
+    .puzzle-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--brass-bright);
+    }
+    .puzzle-card.active {
+      border-color: #2d8a4e;
+      box-shadow: 0 0 0 3px rgba(45, 138, 78, 0.35);
+    }
+    .puzzle-card-name {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 16px;
+      color: #46220b;
+    }
+    .puzzle-card-meta {
+      font-size: 12.5px;
+      color: #6b4324;
+    }
+    .puzzle-card-status {
+      font-size: 12px;
+      font-weight: 700;
+      color: #2d8a4e;
+    }
+
+    .tools-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tool-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #fff8eb 0%, #f1dec0 100%);
+      border: 2px solid #8a562c;
+      color: var(--ink);
+    }
+    .tool-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .tool-name {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 18px;
+      color: #46220b;
+    }
+    .tool-desc {
+      font-size: 13.5px;
+      color: #5b371b;
+    }
+
+    /* Compact Phone / Narrow Pane Adjustments */
+    @media (max-width: 860px) {
+      #ui-root {
+        padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(10px + var(--safe-left));
+      }
+      .brass-btn {
+        font-size: 14px;
+        padding: 7px 11px;
+      }
+      #goal-title {
+        font-size: 16px;
+      }
+      #goal-subtitle {
+        font-size: 12px;
+      }
+      #goal-banner {
+        padding: 6px 11px;
+        max-width: 300px;
+      }
+      #gear-pill {
+        font-size: 16px;
+        padding: 5px 10px;
+      }
+      #selected-label {
+        font-size: 14px;
+        min-width: 82px;
+      }
+      #progress-badge {
+        font-size: 14px;
+        padding: 7px 10px;
+      }
+    }
+
+    @media (max-height: 440px) {
+      #goal-subtitle {
+        display: none;
+      }
+      .title-card {
+        padding: 16px 20px;
+        gap: 8px;
+      }
+      .title-heading {
+        font-size: 32px;
+      }
+      .title-play-btn {
+        font-size: 20px;
+        padding: 9px 30px;
+        min-height: 44px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Clockwork Woodshop 3D Workbench"></canvas>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group">
+        <button id="btn-puzzles" class="brass-btn wood-style" type="button">Puzzles</button>
+        <button id="btn-tools" class="brass-btn" type="button">Tools</button>
+      </div>
+
+      <div id="goal-banner" class="parchment-pill">
+        <div id="goal-title">Brass Star</div>
+        <div id="goal-subtitle">Snap 2D wooden shapes into the frame!</div>
+      </div>
+
+      <div class="hud-group">
+        <div id="gear-pill" class="wood-plaque" title="Brass Gears">
+          <span>⚙</span><span id="gear-count">0</span>
+        </div>
+        <button id="btn-mute" class="brass-btn wood-style" type="button" aria-label="Toggle Sound">🔊</button>
+      </div>
+    </div>
+
+    <!-- Bottom Contextual Bar -->
+    <div id="hud-bottom" class="hidden">
+      <div id="piece-controls" class="wood-plaque">
+        <span id="selected-label">Pick a shape</span>
+        <button id="btn-rotate" class="brass-btn" type="button">↻ Rotate</button>
+        <button id="btn-flip" class="brass-btn primary-blue" type="button">⇄ Flip</button>
+        <button id="btn-hint" class="brass-btn wood-style" type="button">? Hint</button>
+        <button id="btn-reset" class="brass-btn primary-red" type="button">↺ Reset</button>
+      </div>
+
+      <div id="progress-badge" class="wood-plaque">
+        <span id="progress-text">0 / 5 Placed</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast feedback -->
+  <div id="feedback-toast" role="status" aria-live="polite"></div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" data-gate="loading">
+    <div class="wood-plaque title-card">
+      <div class="title-badge">Kindergarten &amp; Grade 1 Shapes</div>
+      <h1 class="title-heading">Clockwork Woodshop</h1>
+      <p class="title-desc">
+        Rebuild wooden toy mosaics with 2D shapes and stack sturdy 3D block towers!
+        Match edges, angles, and flat faces to wake up the clockwork shop.
+      </p>
+      <button id="btn-start" class="brass-btn primary-green title-play-btn" type="button" disabled>
+        Loading...
+      </button>
+    </div>
+  </div>
+
+  <!-- Celebration Overlay -->
+  <div id="celebrate-overlay" class="hidden">
+    <div class="wood-plaque celebrate-card">
+      <h2 id="celebrate-title" class="celebrate-title">Toy Restored!</h2>
+      <p id="celebrate-sub" class="celebrate-sub">You earned +3 Brass Gears!</p>
+      <div class="celebrate-actions">
+        <button id="btn-next-puzzle" class="brass-btn primary-green" type="button">Next Puzzle →</button>
+        <button id="btn-replay-puzzle" class="brass-btn wood-style" type="button">Play Again</button>
+        <button id="btn-open-tools-after" class="brass-btn" type="button">⚙ Tools</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Puzzle Selector Modal -->
+  <div id="modal-puzzles" class="modal-backdrop hidden">
+    <div class="wood-plaque modal-panel">
+      <div class="modal-header">
+        <h2 class="modal-title">Workshop Blueprints</h2>
+        <button id="btn-close-puzzles" class="brass-btn primary-red" type="button">✕</button>
+      </div>
+      <div class="section-label">2D Wooden Mosaics (Compose Shapes)</div>
+      <div id="mosaic-puzzle-grid" class="puzzle-grid"></div>
+      <div class="section-label">3D Block Towers (Flat vs. Curved Faces)</div>
+      <div id="tower-puzzle-grid" class="puzzle-grid"></div>
+    </div>
+  </div>
+
+  <!-- Workbench Tools Modal -->
+  <div id="modal-tools" class="modal-backdrop hidden">
+    <div class="wood-plaque modal-panel">
+      <div class="modal-header">
+        <h2 class="modal-title">Workbench Tools (⚙ <span id="tools-gear-count">0</span>)</h2>
+        <button id="btn-close-tools" class="brass-btn primary-red" type="button">✕</button>
+      </div>
+      <div id="tools-list" class="tools-list"></div>
+    </div>
+  </div>
+
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>

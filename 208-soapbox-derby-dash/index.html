@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Soapbox Derby Dash</title>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --wood-dark: #4a2c17;
+      --wood-mid: #7d4a24;
+      --wood-light: #b67740;
+      --cream: #fff7e6;
+      --cream-deep: #f4e4c1;
+      --ink: #231811;
+      --cherry: #d93829;
+      --cherry-dark: #a52216;
+      --gold: #f5b82e;
+      --gold-dark: #c98a0b;
+      --sky: #2c88d9;
+      --mint: #24a86b;
+      --hud-safe-top: max(10px, env(safe-area-inset-top));
+      --hud-safe-right: max(10px, env(safe-area-inset-right));
+      --hud-safe-bottom: max(10px, env(safe-area-inset-bottom));
+      --hud-safe-left: max(10px, env(safe-area-inset-left));
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2e3b46;
+      font-family: 'VarelaRound', sans-serif;
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay Layer */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Checkered trim accent */
+    .checkered-bar {
+      height: 8px;
+      width: 100%;
+      background-image:
+        linear-gradient(45deg, #1c1c1c 25%, transparent 25%),
+        linear-gradient(-45deg, #1c1c1c 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1c1c1c 75%),
+        linear-gradient(-45deg, transparent 75%, #1c1c1c 75%);
+      background-size: 12px 12px;
+      background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+      background-color: #ffffff;
+    }
+
+    /* Title Screen Overlay (over live animated world) */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(25, 16, 8, 0.25) 0%, rgba(20, 12, 6, 0.62) 100%);
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .title-plaque {
+      background: var(--cream);
+      border: 5px solid var(--wood-dark);
+      border-radius: 22px;
+      box-shadow: 0 12px 0 rgba(40, 22, 10, 0.72), 0 18px 34px rgba(0, 0, 0, 0.45);
+      max-width: 540px;
+      width: min(92vw, 540px);
+      overflow: hidden;
+      text-align: center;
+      animation: plaque-bob 3.2s ease-in-out infinite;
+    }
+
+    @keyframes plaque-bob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .title-header {
+      background: linear-gradient(180deg, #e74636 0%, #c62a1d 100%);
+      padding: 14px 20px 10px;
+      border-bottom: 4px solid var(--wood-dark);
+      position: relative;
+    }
+
+    .title-kicker {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(12px, 2vw, 15px);
+      letter-spacing: 2px;
+      color: #ffe89e;
+      text-transform: uppercase;
+      text-shadow: 0 2px 0 rgba(0,0,0,0.45);
+      margin-bottom: 2px;
+    }
+
+    .title-main {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(32px, 5.5vw, 50px);
+      line-height: 1.02;
+      color: #ffffff;
+      text-shadow: 0 4px 0 var(--wood-dark), 0 6px 12px rgba(0,0,0,0.35);
+      margin: 0;
+    }
+
+    .title-body {
+      padding: 14px 22px 18px;
+      background: linear-gradient(180deg, var(--cream) 0%, var(--cream-deep) 100%);
+    }
+
+    .title-desc {
+      font-size: clamp(14px, 2vw, 16px);
+      line-height: 1.4;
+      color: #3a2617;
+      margin: 0 0 14px;
+    }
+
+    .title-pills {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .title-pill {
+      background: #fff;
+      border: 2.5px solid var(--wood-mid);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--wood-dark);
+    }
+
+    .derby-btn {
+      font-family: 'LilitaOne', sans-serif;
+      letter-spacing: 1px;
+      border: 4px solid var(--wood-dark);
+      border-radius: 16px;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.1s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+    }
+
+    .derby-btn:active {
+      transform: translateY(3px);
+    }
+
+    .derby-btn-primary {
+      background: linear-gradient(180deg, #ffcf4d 0%, #f0a418 100%);
+      color: var(--wood-dark);
+      font-size: clamp(20px, 3vw, 26px);
+      padding: 10px 34px;
+      box-shadow: 0 5px 0 var(--wood-dark);
+    }
+
+    .derby-btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .derby-btn-primary:active {
+      box-shadow: 0 2px 0 var(--wood-dark);
+    }
+
+    /* Gameplay Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: var(--hud-safe-top) var(--hud-safe-right) 0 max(56px, var(--hud-safe-left));
+      width: 100%;
+      z-index: 15;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .hud-badge {
+      background: var(--cream);
+      border: 3px solid var(--wood-dark);
+      border-radius: 12px;
+      padding: 4px 10px;
+      box-shadow: 0 3px 0 rgba(40, 22, 10, 0.55);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(13px, 1.8vw, 17px);
+      color: var(--wood-dark);
+      white-space: nowrap;
+    }
+
+    .hud-badge.accent-red {
+      background: var(--cherry);
+      color: #fff;
+    }
+
+    .hud-badge.accent-gold {
+      background: #ffe17d;
+    }
+
+    .hud-icon-btn {
+      background: var(--cream);
+      border: 3px solid var(--wood-dark);
+      border-radius: 12px;
+      min-width: 40px;
+      min-height: 36px;
+      padding: 4px 10px;
+      box-shadow: 0 3px 0 rgba(40, 22, 10, 0.55);
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 14px;
+      color: var(--wood-dark);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .hud-icon-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(40, 22, 10, 0.55);
+    }
+
+    /* Right-side Marshal Clue Clipboard */
+    #clue-clipboard {
+      position: fixed;
+      top: calc(var(--hud-safe-top) + 46px);
+      right: var(--hud-safe-right);
+      bottom: var(--hud-safe-bottom);
+      width: clamp(220px, 26vw, 300px);
+      background: var(--wood-mid);
+      border: 4px solid var(--wood-dark);
+      border-radius: 16px;
+      box-shadow: 0 6px 0 rgba(35, 20, 8, 0.6), 0 10px 22px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      padding: 7px;
+      z-index: 14;
+    }
+
+    .clipboard-paper {
+      background: var(--cream);
+      border: 2.5px solid var(--wood-dark);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .clipboard-header {
+      background: var(--cherry);
+      color: #fff;
+      padding: 6px 10px;
+      border-bottom: 3px solid var(--wood-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .clipboard-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(14px, 1.8vw, 18px);
+      letter-spacing: 0.6px;
+      text-shadow: 0 2px 0 rgba(0,0,0,0.35);
+    }
+
+    .clipboard-count {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 13px;
+      background: rgba(0,0,0,0.25);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    #clue-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      scrollbar-width: thin;
+    }
+
+    .clue-card {
+      background: #ffffff;
+      border: 2.5px solid #d5bfa0;
+      border-radius: 10px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+      text-align: left;
+    }
+
+    .clue-card:hover {
+      border-color: var(--wood-mid);
+    }
+
+    .clue-card.selected {
+      border-color: #f0a418;
+      background: #fff9df;
+      box-shadow: 0 0 0 2px rgba(240, 164, 24, 0.35);
+    }
+
+    .clue-card.placed {
+      border-color: #7ab88c;
+      background: #f1fbf4;
+    }
+
+    .clue-card.verified {
+      border-color: var(--mint);
+      background: #e2f9ea;
+    }
+
+    .clue-card.error {
+      border-color: var(--cherry);
+      background: #ffe8e6;
+      animation: clue-shake 0.32s ease;
+    }
+
+    @keyframes clue-shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .clue-swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2.5px solid var(--wood-dark);
+      color: #fff;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.65);
+      margin-top: 1px;
+    }
+
+    .clue-text-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .clue-racer-name {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(13px, 1.5vw, 15px);
+      color: var(--wood-dark);
+      line-height: 1.15;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .clue-status-tag {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #efe2cb;
+      color: var(--wood-dark);
+      white-space: nowrap;
+    }
+
+    .clue-status-tag.done {
+      background: var(--mint);
+      color: #fff;
+    }
+
+    .clue-body {
+      font-size: clamp(12px, 1.4vw, 13.5px);
+      line-height: 1.3;
+      color: #3a2617;
+      margin-top: 2px;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    .clue-body strong {
+      color: #b42215;
+    }
+
+    .clipboard-footer {
+      padding: 7px;
+      border-top: 2.5px solid #dec9a4;
+      background: var(--cream-deep);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    #btn-photo-finish {
+      width: 100%;
+      background: linear-gradient(180deg, #ffcf4d 0%, #f09e14 100%);
+      color: var(--wood-dark);
+      font-size: clamp(15px, 1.9vw, 19px);
+      padding: 8px 10px;
+      box-shadow: 0 4px 0 var(--wood-dark);
+      min-height: 44px;
+    }
+
+    #btn-photo-finish.ready-pulse {
+      background: linear-gradient(180deg, #43d67d 0%, #1ea355 100%);
+      color: #ffffff;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+      animation: pulse-cta 1.3s ease-in-out infinite;
+    }
+
+    @keyframes pulse-cta {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .clipboard-tip {
+      font-size: 11.5px;
+      color: #6b4c30;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    /* Toast / Feedback Banner */
+    #feedback-toast {
+      position: fixed;
+      top: calc(var(--hud-safe-top) + 52px);
+      left: 36%;
+      transform: translateX(-50%);
+      background: var(--cream);
+      border: 3.5px solid var(--wood-dark);
+      border-radius: 14px;
+      padding: 6px 16px;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(14px, 2vw, 18px);
+      color: var(--wood-dark);
+      box-shadow: 0 5px 0 rgba(35, 20, 8, 0.5);
+      z-index: 25;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 55vw;
+      text-align: center;
+    }
+
+    #feedback-toast.show {
+      opacity: 1;
+    }
+
+    #feedback-toast.toast-error {
+      background: #ffe0dc;
+      border-color: var(--cherry-dark);
+      color: var(--cherry-dark);
+    }
+
+    #feedback-toast.toast-hint {
+      background: #dff3ff;
+      border-color: #1c65a6;
+      color: #164f82;
+    }
+
+    #feedback-toast.toast-success {
+      background: #dcfce7;
+      border-color: #15803d;
+      color: #14532d;
+    }
+
+    /* Victory Modal */
+    #victory-modal {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding-left: clamp(20px, 8vw, 110px);
+      padding-right: 20px;
+      background: rgba(20, 12, 6, 0.35);
+      z-index: 35;
+    }
+
+    .victory-card {
+      background: var(--cream);
+      border: 5px solid var(--wood-dark);
+      border-radius: 22px;
+      box-shadow: 0 10px 0 rgba(35, 20, 8, 0.72), 0 16px 32px rgba(0, 0, 0, 0.45);
+      width: min(88vw, 400px);
+      overflow: hidden;
+      text-align: center;
+      animation: pop-in 0.35s cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+
+    @keyframes pop-in {
+      0% { transform: scale(0.75); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .victory-header {
+      background: linear-gradient(180deg, #27b86a 0%, #178a4b 100%);
+      color: #fff;
+      padding: 12px 16px;
+      border-bottom: 4px solid var(--wood-dark);
+    }
+
+    .victory-header h2 {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(24px, 4vw, 34px);
+      margin: 0;
+      text-shadow: 0 3px 0 rgba(0,0,0,0.35);
+    }
+
+    .victory-body {
+      padding: 14px 18px 18px;
+    }
+
+    .victory-stars {
+      font-size: 34px;
+      letter-spacing: 6px;
+      margin-bottom: 6px;
+    }
+
+    .victory-stats {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 10px 0 16px;
+      flex-wrap: wrap;
+    }
+
+    .victory-stat {
+      background: #fff;
+      border: 2.5px solid var(--wood-mid);
+      border-radius: 12px;
+      padding: 6px 12px;
+      min-width: 96px;
+    }
+
+    .victory-stat-label {
+      font-size: 11px;
+      color: #7c5938;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .victory-stat-val {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 20px;
+      color: var(--wood-dark);
+    }
+
+    .victory-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .derby-btn-secondary {
+      background: #fff;
+      color: var(--wood-dark);
+      font-size: 16px;
+      padding: 8px 16px;
+      box-shadow: 0 4px 0 var(--wood-dark);
+    }
+
+    /* Compact mobile landscape adjustments (e.g. 844x390) */
+    @media (max-height: 460px) {
+      #hud-top {
+        padding-top: 6px;
+      }
+      .hud-badge {
+        padding: 3px 8px;
+        font-size: 13px;
+      }
+      .hud-icon-btn {
+        min-height: 32px;
+        min-width: 36px;
+        padding: 2px 8px;
+        font-size: 13px;
+      }
+      #clue-clipboard {
+        top: 42px;
+        width: clamp(205px, 28vw, 250px);
+        padding: 5px;
+      }
+      .clipboard-header {
+        padding: 4px 8px;
+      }
+      .clue-card {
+        padding: 4px 6px;
+      }
+      .clue-swatch {
+        width: 22px;
+        height: 22px;
+        font-size: 11px;
+      }
+      .clipboard-tip {
+        display: none;
+      }
+      #btn-photo-finish {
+        min-height: 38px;
+        padding: 5px 8px;
+        font-size: 15px;
+      }
+      .title-plaque {
+        max-width: 470px;
+      }
+      .title-header {
+        padding: 10px 16px 8px;
+      }
+      .title-body {
+        padding: 10px 16px 12px;
+      }
+      .title-pills {
+        margin-bottom: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- Top Gameplay HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group">
+        <div class="hud-badge accent-red interactive" id="hud-level-badge" title="Switch Heat">HEAT 1 · 1st–5th</div>
+        <div class="hud-badge accent-gold" id="hud-score-badge">★ 1000</div>
+        <div class="hud-badge" id="hud-timer-badge">⏱ 0:00</div>
+        <div class="hud-badge" id="hud-hint-badge" title="Mystery Bird arrives after 3 mistakes">🐦 0/3</div>
+      </div>
+      <div class="hud-group">
+        <button class="hud-icon-btn interactive" id="btn-next-heat" title="Switch Heat Level">🏁 HEATS</button>
+        <button class="hud-icon-btn interactive" id="btn-mute" title="Toggle Sound">🔊</button>
+      </div>
+    </div>
+
+    <!-- Marshal Clue Clipboard -->
+    <aside id="clue-clipboard" class="interactive hidden" aria-label="Marshal Clues">
+      <div class="clipboard-paper">
+        <div class="checkered-bar"></div>
+        <div class="clipboard-header">
+          <span class="clipboard-title">MARSHAL CLUES</span>
+          <span class="clipboard-count" id="hud-placed-count">0 / 3</span>
+        </div>
+        <div id="clue-list"></div>
+        <div class="clipboard-footer">
+          <button class="derby-btn interactive" id="btn-photo-finish">📷 PHOTO-FINISH!</button>
+          <div class="clipboard-tip" id="control-tip">Drag cars or tap a car, then tap a numbered spot!</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Feedback Toast -->
+    <div id="feedback-toast"></div>
+
+    <!-- Title Screen Overlay -->
+    <div id="title-screen" class="interactive">
+      <div class="title-plaque">
+        <div class="title-header">
+          <div class="title-kicker">Grand Checkered-Flag Challenge</div>
+          <h1 class="title-main">SOAPBOX DERBY DASH</h1>
+        </div>
+        <div class="checkered-bar"></div>
+        <div class="title-body">
+          <p class="title-desc">
+            Read the Race Marshal's clues and slide each soapbox racer into the right finish-line spot from <strong>1st to 20th</strong>!
+          </p>
+          <div class="title-pills">
+            <span class="title-pill">🏁 1st – 20th Ordinals</span>
+            <span class="title-pill">📷 Photo-Finish Check</span>
+            <span class="title-pill">🐦 Mystery Bird Hints</span>
+          </div>
+          <button class="derby-btn derby-btn-primary interactive" id="btn-start-game">🏁 START RACE!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory Overlay -->
+    <div id="victory-modal" class="interactive hidden">
+      <div class="victory-card">
+        <div class="victory-header">
+          <h2 id="victory-title">PHOTO-FINISH WIN!</h2>
+        </div>
+        <div class="checkered-bar"></div>
+        <div class="victory-body">
+          <div class="victory-stars" id="victory-stars">⭐⭐⭐</div>
+          <p id="victory-msg" style="margin: 0 0 8px; font-size: 14px; color: #4a2c17;">
+            Every racer crossed the finish line in the exact right order!
+          </p>
+          <div class="victory-stats">
+            <div class="victory-stat">
+              <div class="victory-stat-label">Score</div>
+              <div class="victory-stat-val" id="victory-score">1000</div>
+            </div>
+            <div class="victory-stat">
+              <div class="victory-stat-label">Mistakes</div>
+              <div class="victory-stat-val" id="victory-mistakes">0</div>
+            </div>
+          </div>
+          <div class="victory-actions">
+            <button class="derby-btn derby-btn-secondary interactive" id="btn-replay-level">↻ REPLAY</button>
+            <button class="derby-btn derby-btn-primary interactive" id="btn-next-level" style="font-size: 18px; padding: 8px 22px;">NEXT HEAT →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
