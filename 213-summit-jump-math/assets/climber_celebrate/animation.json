@@ -1,0 +1,102 @@
+{
+  "anims": [
+    {
+      "key": "climber_celebrate",
+      "type": "frame",
+      "frameRate": 24,
+      "repeat": 0,
+      "frames": [
+        {
+          "key": "climber_celebrate__f000",
+          "frame": "__BASE"
+        },
+        {
+          "key": "climber_celebrate__f001",
+          "frame": "__BASE"
+        },
+        {
+          "key": "climber_celebrate__f002",
+          "frame": "__BASE"
+        },
+        {
+          "key": "climber_celebrate__f003",
+          "frame": "__BASE"
+        },
+        {
+          "key": "climber_celebrate__f004",
+          "frame": "__BASE"
+        },
+        {
+          "key": "climber_celebrate__f005",
+          "frame": "__BASE"
+        },
+        {
+          "key": "climber_celebrate__f006",
+          "frame": "__BASE"
+        },
+        {
+          "key": "climber_celebrate__f007",
+          "frame": "__BASE"
+        },
+        {
+          "key": "climber_celebrate__f008",
+          "frame": "__BASE"
+        },
+        {
+          "key": "climber_celebrate__f009",
+          "frame": "__BASE"
+        },
+        {
+          "key": "climber_celebrate__f010",
+          "frame": "__BASE"
+        },
+        {
+          "key": "climber_celebrate__f011",
+          "frame": "__BASE"
+        },
+        {
+          "key": "climber_celebrate__f012",
+          "frame": "__BASE"
+        },
+        {
+          "key": "climber_celebrate__f013",
+          "frame": "__BASE"
+        },
+        {
+          "key": "climber_celebrate__f014",
+          "frame": "__BASE"
+        },
+        {
+          "key": "climber_celebrate__f015",
+          "frame": "__BASE"
+        },
+        {
+          "key": "climber_celebrate__f016",
+          "frame": "__BASE"
+        },
+        {
+          "key": "climber_celebrate__f017",
+          "frame": "__BASE"
+        },
+        {
+          "key": "climber_celebrate__f018",
+          "frame": "__BASE"
+        }
+      ]
+    }
+  ],
+  "textureSize": [
+    128,
+    256
+  ],
+  "contentBox": [
+    29,
+    105,
+    99,
+    252
+  ],
+  "origin": [
+    0.5,
+    0.9844
+  ]
+}

@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Solar Grid Slicer</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bp-navy: #071426;
+      --bp-panel: rgba(9, 25, 48, 0.90);
+      --bp-panel-solid: #0a1b34;
+      --bp-cyan: #2cf4ff;
+      --bp-cyan-dim: rgba(44, 244, 255, 0.32);
+      --bp-teal: #49e6b8;
+      --bp-gold: #ffd15c;
+      --bp-amber: #ff8c3b;
+      --bp-danger: #ff4f5e;
+      --bp-text: #eaf8ff;
+      --bp-muted: #8cb4d4;
+      --font-display: 'Chakra Petch', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bp-navy);
+      color: var(--bp-text);
+      font-family: var(--font-mono);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Diegetic Blueprint UI Layer */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .bp-box {
+      background: var(--bp-panel);
+      border: 1.5px solid var(--bp-cyan-dim);
+      box-shadow: 0 0 0 1px rgba(44, 244, 255, 0.08) inset, 0 8px 28px rgba(2, 8, 18, 0.65);
+      position: relative;
+    }
+
+    .bp-box::before,
+    .bp-box::after {
+      content: '';
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      border-color: var(--bp-cyan);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .bp-box::before {
+      top: -1px;
+      left: -1px;
+      border-width: 2px 0 0 2px;
+    }
+    .bp-box::after {
+      bottom: -1px;
+      right: -1px;
+      border-width: 0 2px 2px 0;
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-left: 42px; /* safe breathing room for host menu on mobile/editor */
+    }
+    #hud-top.visible {
+      display: flex;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: rgba(7, 20, 38, 0.88);
+      border: 1px solid rgba(44, 244, 255, 0.34);
+      font-size: 13px;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .hud-label {
+      color: var(--bp-muted);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .hud-value {
+      font-family: var(--font-display);
+      font-size: 17px;
+      color: var(--bp-cyan);
+      letter-spacing: 0.04em;
+    }
+    .hud-value.gold { color: var(--bp-gold); }
+    .hud-value.amber { color: var(--bp-amber); }
+
+    #stability-pill {
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    #stability-pill.active {
+      display: flex;
+    }
+    .stability-track {
+      width: 84px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 140, 59, 0.45);
+      overflow: hidden;
+    }
+    #stability-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--bp-amber), var(--bp-gold));
+      transition: width 0.12s linear;
+    }
+    #stability-fill.danger {
+      background: var(--bp-danger);
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      min-width: 40px;
+      min-height: 36px;
+      padding: 6px 10px;
+      background: rgba(7, 20, 38, 0.9);
+      border: 1px solid rgba(44, 244, 255, 0.42);
+      color: var(--bp-cyan);
+      font-family: var(--font-display);
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.12s ease, transform 0.08s ease;
+    }
+    .icon-btn:hover { background: rgba(44, 244, 255, 0.16); }
+    .icon-btn:active { transform: scale(0.96); }
+
+    /* Right-side Blueprint Combiner Console */
+    #console-dock {
+      position: fixed;
+      top: max(62px, calc(env(safe-area-inset-top) + 54px));
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      width: 316px;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      pointer-events: none;
+    }
+    #console-dock.visible {
+      display: flex;
+    }
+
+    #console-panel {
+      pointer-events: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 100%;
+      overflow-y: auto;
+    }
+
+    .console-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(44, 244, 255, 0.22);
+      padding-bottom: 8px;
+      gap: 8px;
+    }
+    .console-title {
+      font-family: var(--font-display);
+      font-size: 17px;
+      letter-spacing: 0.07em;
+      color: var(--bp-cyan);
+      text-transform: uppercase;
+    }
+    .console-tag {
+      font-size: 11px;
+      padding: 2px 7px;
+      border: 1px solid rgba(44, 244, 255, 0.4);
+      color: var(--bp-gold);
+      background: rgba(255, 209, 92, 0.1);
+      letter-spacing: 0.05em;
+    }
+
+    /* Slice Controls */
+    #slice-view, #combine-view, #surge-view {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    #slice-view.active, #combine-view.active, #surge-view.active {
+      display: flex;
+    }
+
+    .instruction-copy {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--bp-text);
+      margin: 0;
+    }
+
+    .split-preview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .sub-card {
+      padding: 8px 10px;
+      background: rgba(5, 16, 33, 0.85);
+      border: 1px solid rgba(44, 244, 255, 0.26);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .sub-card.b-card {
+      border-color: rgba(73, 230, 184, 0.34);
+    }
+    .sub-card-label {
+      font-size: 11px;
+      color: var(--bp-muted);
+      letter-spacing: 0.06em;
+    }
+    .sub-card-dim {
+      font-family: var(--font-display);
+      font-size: 20px;
+      color: var(--bp-cyan);
+    }
+    .sub-card.b-card .sub-card-dim {
+      color: var(--bp-teal);
+    }
+
+    .precision-banner {
+      padding: 7px 10px;
+      font-family: var(--font-display);
+      font-size: 14px;
+      letter-spacing: 0.05em;
+      text-align: center;
+      border: 1px solid rgba(44, 244, 255, 0.28);
+      background: rgba(44, 244, 255, 0.08);
+      color: var(--bp-muted);
+    }
+    .precision-banner.bonus {
+      border-color: var(--bp-gold);
+      background: rgba(255, 209, 92, 0.14);
+      color: var(--bp-gold);
+    }
+
+    /* Equation Slots */
+    .eq-slot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: rgba(5, 16, 33, 0.9);
+      border: 1.5px solid rgba(44, 244, 255, 0.24);
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .eq-slot.active {
+      border-color: var(--bp-cyan);
+      background: rgba(44, 244, 255, 0.12);
+      box-shadow: 0 0 12px rgba(44, 244, 255, 0.22);
+    }
+    .eq-slot.slot-b.active {
+      border-color: var(--bp-teal);
+      background: rgba(73, 230, 184, 0.12);
+    }
+    .eq-slot.slot-total.active {
+      border-color: var(--bp-gold);
+      background: rgba(255, 209, 92, 0.12);
+    }
+    .eq-slot.correct {
+      border-color: #49e68b;
+      background: rgba(73, 230, 139, 0.12);
+    }
+    .eq-slot.wrong {
+      border-color: var(--bp-danger);
+      background: rgba(255, 79, 94, 0.15);
+      animation: shake-slot 0.28s ease;
+    }
+
+    @keyframes shake-slot {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .eq-expr {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--bp-text);
+    }
+    .eq-expr .tag-a { color: var(--bp-cyan); }
+    .eq-expr .tag-b { color: var(--bp-teal); }
+    .eq-expr .tag-t { color: var(--bp-gold); }
+
+    .eq-input {
+      min-width: 72px;
+      padding: 4px 8px;
+      text-align: right;
+      font-family: var(--font-display);
+      font-size: 20px;
+      background: rgba(2, 9, 20, 0.9);
+      border: 1px solid rgba(44, 244, 255, 0.35);
+      color: var(--bp-cyan);
+      letter-spacing: 0.05em;
+    }
+    .eq-slot.slot-b .eq-input { color: var(--bp-teal); }
+    .eq-slot.slot-total .eq-input { color: var(--bp-gold); }
+    .eq-slot.correct .eq-input { color: #67ff9f; border-color: #49e68b; }
+
+    #hint-bar {
+      min-height: 20px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--bp-gold);
+      padding: 0 2px;
+    }
+    #hint-bar.error {
+      color: #ff9c6e;
+    }
+
+    /* Number Pad */
+    .numpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .pad-btn {
+      cursor: pointer;
+      min-height: 44px;
+      border: 1px solid rgba(44, 244, 255, 0.34);
+      background: rgba(11, 31, 60, 0.92);
+      color: var(--bp-text);
+      font-family: var(--font-display);
+      font-size: 19px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.1s ease, transform 0.06s ease;
+    }
+    .pad-btn:hover { background: rgba(44, 244, 255, 0.2); }
+    .pad-btn:active { transform: scale(0.95); }
+    .pad-btn.fn-btn {
+      font-size: 14px;
+      color: var(--bp-muted);
+      background: rgba(7, 20, 40, 0.95);
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 8px;
+    }
+
+    .bp-btn {
+      cursor: pointer;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1.5px solid var(--bp-cyan);
+      background: rgba(44, 244, 255, 0.16);
+      color: var(--bp-cyan);
+      font-family: var(--font-display);
+      font-size: 15px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.12s ease, transform 0.08s ease;
+    }
+    .bp-btn:hover { background: rgba(44, 244, 255, 0.28); }
+    .bp-btn:active { transform: scale(0.97); }
+    .bp-btn.primary {
+      background: linear-gradient(180deg, rgba(44, 244, 255, 0.32), rgba(20, 140, 190, 0.36));
+      color: #ffffff;
+      border-color: var(--bp-cyan);
+      box-shadow: 0 0 16px rgba(44, 244, 255, 0.28);
+    }
+    .bp-btn.gold-btn {
+      border-color: var(--bp-gold);
+      background: linear-gradient(180deg, rgba(255, 209, 92, 0.3), rgba(204, 134, 24, 0.32));
+      color: #fff8de;
+      box-shadow: 0 0 16px rgba(255, 209, 92, 0.28);
+    }
+    .bp-btn.secondary {
+      border-color: rgba(140, 180, 212, 0.45);
+      background: rgba(9, 25, 48, 0.85);
+      color: var(--bp-muted);
+    }
+
+    /* Surge View */
+    .surge-score {
+      font-family: var(--font-display);
+      font-size: 28px;
+      color: var(--bp-gold);
+      text-align: center;
+    }
+    .surge-detail {
+      font-size: 13px;
+      color: var(--bp-cyan);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* Fullscreen Overlays (Title & Summary) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(7, 22, 46, 0.56), rgba(4, 11, 24, 0.84));
+      pointer-events: auto;
+      z-index: 25;
+    }
+    .overlay-backdrop.visible {
+      display: flex;
+    }
+
+    .overlay-card {
+      width: min(500px, 94vw);
+      padding: 26px 26px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .blueprint-kicker {
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      color: var(--bp-gold);
+      text-transform: uppercase;
+      border: 1px solid rgba(255, 209, 92, 0.42);
+      padding: 3px 10px;
+      background: rgba(255, 209, 92, 0.1);
+    }
+
+    .game-title {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 1.02;
+      margin: 0;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      text-shadow: 0 0 22px rgba(44, 244, 255, 0.5);
+    }
+    .game-title span {
+      color: var(--bp-cyan);
+    }
+
+    .overlay-desc {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #cde8fa;
+      max-width: 420px;
+    }
+
+    .feature-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+    .feature-chip {
+      padding: 8px 6px;
+      background: rgba(5, 16, 33, 0.82);
+      border: 1px solid rgba(44, 244, 255, 0.25);
+      font-size: 12px;
+      line-height: 1.3;
+      color: var(--bp-text);
+    }
+    .feature-chip strong {
+      display: block;
+      font-family: var(--font-display);
+      color: var(--bp-cyan);
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      width: 100%;
+    }
+    .stat-tile {
+      padding: 10px;
+      background: rgba(5, 16, 33, 0.88);
+      border: 1px solid rgba(44, 244, 255, 0.28);
+    }
+    .stat-tile .k {
+      font-size: 11px;
+      color: var(--bp-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .stat-tile .v {
+      font-family: var(--font-display);
+      font-size: 24px;
+      color: var(--bp-cyan);
+      margin-top: 2px;
+    }
+    .stat-tile .v.gold { color: var(--bp-gold); }
+
+    .start-cta {
+      width: 100%;
+      max-width: 280px;
+      min-height: 52px;
+      font-size: 19px;
+    }
+
+    /* Compact Landscape Phone (e.g. 844x390) */
+    @media (max-height: 460px) and (orientation: landscape) {
+      #ui-root {
+        padding: 5px 10px;
+      }
+      .hud-pill {
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+      .hud-value { font-size: 14px; }
+      #console-dock {
+        top: 44px;
+        right: 10px;
+        bottom: 6px;
+        width: 274px;
+      }
+      #console-panel {
+        padding: 8px 9px;
+        gap: 5px;
+      }
+      .console-header { padding-bottom: 4px; }
+      .console-title { font-size: 13px; }
+      #slice-view, #combine-view, #surge-view { gap: 5px; }
+      .eq-slot { padding: 4px 8px; }
+      .eq-expr { font-size: 12px; }
+      .eq-input { font-size: 15px; min-width: 54px; padding: 2px 6px; }
+      #hint-bar { min-height: 14px; font-size: 11px; line-height: 1.2; }
+      .numpad {
+        grid-template-columns: repeat(6, 1fr);
+        gap: 4px;
+      }
+      .pad-btn { min-height: 32px; font-size: 15px; }
+      .pad-btn.fn-btn { font-size: 11px; }
+      .bp-btn { min-height: 34px; font-size: 12px; padding: 4px 8px; }
+      .overlay-card { padding: 14px 16px; gap: 7px; }
+      .game-title { font-size: 26px; }
+      .overlay-desc { font-size: 12px; }
+      .feature-chip { padding: 5px; font-size: 11px; }
+    }
+
+    /* Narrow Editor Pane (~820px) */
+    @media (max-width: 900px) and (min-height: 461px) {
+      #console-dock {
+        width: 278px;
+      }
+    }
+
+    /* Portrait Phone Fallback */
+    @media (max-width: 640px) and (orientation: portrait) {
+      #console-dock {
+        top: auto;
+        left: 10px;
+        right: 10px;
+        bottom: max(10px, env(safe-area-inset-bottom));
+        width: auto;
+        max-height: 46dvh;
+      }
+      #console-panel {
+        padding: 10px;
+        gap: 7px;
+      }
+      .numpad {
+        grid-template-columns: repeat(6, 1fr);
+      }
+      .pad-btn { min-height: 40px; font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <div id="hud-top">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">Roof</span>
+          <span class="hud-value" id="hud-roof">1 / 8</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Score</span>
+          <span class="hud-value gold" id="hud-score">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Chain</span>
+          <span class="hud-value" id="hud-chain">×1</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill" id="stability-pill">
+          <span class="hud-label">Grid</span>
+          <div class="stability-track"><div id="stability-fill"></div></div>
+          <span class="hud-value amber" id="hud-timer">60s</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Fuses</span>
+          <span class="hud-value gold" id="hud-fuses">⚡⚡⚡</span>
+        </div>
+        <button class="icon-btn" id="btn-mute" type="button" aria-label="Toggle Audio">SFX ON</button>
+      </div>
+    </div>
+
+    <!-- Combiner & Slicer Console Dock -->
+    <div id="console-dock">
+      <div id="console-panel" class="bp-box">
+        <div class="console-header">
+          <span class="console-title" id="console-title">Laser Slicer</span>
+          <span class="console-tag" id="console-array-tag">6 × 12</span>
+        </div>
+
+        <!-- Slice Phase View -->
+        <div id="slice-view" class="active">
+          <p class="instruction-copy" id="slice-instruction">
+            Drag across the solar grid to slice it into two friendly sub-arrays.
+          </p>
+          <div class="split-preview-grid">
+            <div class="sub-card">
+              <span class="sub-card-label">SUB-ARRAY A</span>
+              <span class="sub-card-dim" id="preview-a">6 × 10</span>
+            </div>
+            <div class="sub-card b-card">
+              <span class="sub-card-label">SUB-ARRAY B</span>
+              <span class="sub-card-dim" id="preview-b">6 × 2</span>
+            </div>
+          </div>
+          <div class="precision-banner" id="precision-banner">BENCHMARK 10 · ×2.0 BONUS</div>
+          <div class="action-row">
+            <button class="bp-btn secondary" id="btn-rotate-cut" type="button">VERTICAL</button>
+            <button class="bp-btn primary" id="btn-lock-slice" type="button">LOCK SLICE</button>
+          </div>
+        </div>
+
+        <!-- Combine Phase View -->
+        <div id="combine-view">
+          <div class="eq-slot slot-a active" id="slot-a" data-slot="a">
+            <span class="eq-expr"><span class="tag-a">A:</span> <span id="expr-a">6 × 10</span> =</span>
+            <span class="eq-input" id="val-a">?</span>
+          </div>
+          <div class="eq-slot slot-b" id="slot-b" data-slot="b">
+            <span class="eq-expr"><span class="tag-b">B:</span> <span id="expr-b">6 × 2</span> =</span>
+            <span class="eq-input" id="val-b">?</span>
+          </div>
+          <div class="eq-slot slot-total" id="slot-total" data-slot="total">
+            <span class="eq-expr"><span class="tag-t">SUM:</span> <span id="expr-total">A + B</span> =</span>
+            <span class="eq-input" id="val-total">?</span>
+          </div>
+
+          <div id="hint-bar">Enter partial products &amp; total area to energize!</div>
+
+          <div class="numpad" id="numpad">
+            <button class="pad-btn" data-key="1" type="button">1</button>
+            <button class="pad-btn" data-key="2" type="button">2</button>
+            <button class="pad-btn" data-key="3" type="button">3</button>
+            <button class="pad-btn" data-key="4" type="button">4</button>
+            <button class="pad-btn" data-key="5" type="button">5</button>
+            <button class="pad-btn" data-key="6" type="button">6</button>
+            <button class="pad-btn" data-key="7" type="button">7</button>
+            <button class="pad-btn" data-key="8" type="button">8</button>
+            <button class="pad-btn" data-key="9" type="button">9</button>
+            <button class="pad-btn fn-btn" data-key="clear" type="button">CLR</button>
+            <button class="pad-btn" data-key="0" type="button">0</button>
+            <button class="pad-btn fn-btn" data-key="back" type="button">⌫</button>
+          </div>
+
+          <div class="action-row">
+            <button class="bp-btn secondary" id="btn-reslice" type="button">RE-SLICE</button>
+            <button class="bp-btn gold-btn" id="btn-energize" type="button">ENERGIZE ⚡</button>
+          </div>
+        </div>
+
+        <!-- Surge View -->
+        <div id="surge-view">
+          <div class="surge-score" id="surge-points">+400 PTS</div>
+          <div class="surge-detail" id="surge-detail">GRID ENERGIZED!</div>
+          <button class="bp-btn primary" id="btn-next-roof" type="button">NEXT ROOF →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="overlay-backdrop visible">
+    <div class="overlay-card bp-box">
+      <div class="blueprint-kicker">ARCHITECTURAL SOLAR ENGINEERING</div>
+      <h1 class="game-title">SOLAR GRID <span>SLICER</span></h1>
+      <p class="overlay-desc">
+        Slice huge rooftop solar arrays into two friendly sub-arrays, compute each partial product, and wire them into the combiner box!
+      </p>
+      <div class="feature-strip">
+        <div class="feature-chip"><strong>1. SLICE</strong>Split by 10s or 5s for precision bonus</div>
+        <div class="feature-chip"><strong>2. WIRE</strong>Solve both partial products &amp; sum</div>
+        <div class="feature-chip"><strong>3. SURGE</strong>Chain roofs &amp; beat overloads</div>
+      </div>
+      <button id="btn-start" class="bp-btn primary start-cta" type="button" disabled>LOADING BLUEPRINT...</button>
+    </div>
+  </div>
+
+  <!-- Summary / Game Over Overlay -->
+  <div id="summary-overlay" class="overlay-backdrop">
+    <div class="overlay-card bp-box">
+      <div class="blueprint-kicker" id="summary-kicker">CONTRACT SHIFT COMPLETE</div>
+      <h2 class="game-title" id="summary-title">GRID <span>ENERGIZED</span></h2>
+      <div class="summary-stats">
+        <div class="stat-tile">
+          <div class="k">Final Score</div>
+          <div class="v gold" id="sum-score">0</div>
+        </div>
+        <div class="stat-tile">
+          <div class="k">Best Score</div>
+          <div class="v" id="sum-best">0</div>
+        </div>
+        <div class="stat-tile">
+          <div class="k">Roofs Powered</div>
+          <div class="v" id="sum-roofs">0 / 8</div>
+        </div>
+        <div class="stat-tile">
+          <div class="k">Best Chain</div>
+          <div class="v gold" id="sum-chain">×1</div>
+        </div>
+      </div>
+      <button id="btn-replay" class="bp-btn primary start-cta" type="button">NEW SHIFT</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

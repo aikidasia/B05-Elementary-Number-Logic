@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Vault of Factors</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #140d0a;
+      font-family: 'Spectral', Georgia, serif;
+      color: #f6e7c8;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Diegetic museum-brass overlays */
+    .overlay-layer {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      background: radial-gradient(circle at center, rgba(20, 12, 8, 0.55) 0%, rgba(10, 6, 4, 0.84) 100%);
+      z-index: 20;
+      transition: opacity 0.25s ease;
+    }
+
+    .overlay-layer.hidden {
+      display: none;
+      pointer-events: none;
+    }
+
+    .plaque-card {
+      position: relative;
+      max-width: min(560px, 94vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #2d1812 0%, #1c0f0b 100%);
+      border: 3px solid #c99a45;
+      border-radius: 14px;
+      box-shadow:
+        0 0 0 2px #5c3a14 inset,
+        0 18px 48px rgba(0, 0, 0, 0.78),
+        0 0 36px rgba(217, 165, 68, 0.22);
+      padding: clamp(18px, 3.2vw, 30px) clamp(20px, 4vw, 36px);
+      text-align: center;
+    }
+
+    .plaque-eyebrow {
+      font-size: clamp(12px, 1.8vw, 14px);
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #d9a94e;
+      margin: 0 0 6px;
+      font-weight: 700;
+    }
+
+    .plaque-title {
+      font-size: clamp(30px, 5.2vw, 50px);
+      line-height: 1.08;
+      margin: 0 0 10px;
+      font-weight: 700;
+      color: #fce8b2;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.85), 0 0 18px rgba(235, 184, 76, 0.35);
+    }
+
+    .plaque-subtitle {
+      font-size: clamp(14px, 2vw, 17px);
+      line-height: 1.45;
+      color: #e6d2ad;
+      margin: 0 auto 18px;
+      max-width: 44ch;
+    }
+
+    .rule-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .rule-pill {
+      background: rgba(107, 26, 42, 0.6);
+      border: 1px solid rgba(217, 169, 78, 0.55);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: clamp(13px, 1.7vw, 14px);
+      color: #f9e9c4;
+      white-space: nowrap;
+    }
+
+    .brass-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 10px 28px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: clamp(17px, 2.3vw, 21px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #241307;
+      background: linear-gradient(180deg, #f7d98b 0%, #d49d3a 52%, #b07921 100%);
+      border: 2px solid #fff0be;
+      border-radius: 10px;
+      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.55), 0 0 18px rgba(242, 195, 92, 0.35);
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .brass-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .brass-btn:active {
+      transform: scale(0.97);
+    }
+
+    .brass-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .brass-btn.secondary {
+      background: linear-gradient(180deg, #4b2a1e 0%, #2d1710 100%);
+      color: #f6e3b5;
+      border-color: #b7893a;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .control-hint {
+      margin: 12px 0 0;
+      font-size: 13px;
+      color: #c8b08a;
+    }
+
+    /* Gallery Grid */
+    .gallery-card {
+      max-width: min(740px, 95vw);
+      width: 100%;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin: 14px 0 20px;
+      text-align: left;
+    }
+
+    .relic-slot {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(22, 74, 56, 0.38) 0%, rgba(16, 26, 22, 0.72) 100%);
+      border: 1.5px solid rgba(201, 154, 69, 0.45);
+    }
+
+    .relic-slot.locked {
+      background: rgba(18, 12, 10, 0.75);
+      border-color: rgba(130, 100, 62, 0.28);
+      opacity: 0.65;
+    }
+
+    .relic-thumb {
+      width: 54px;
+      height: 54px;
+      object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
+    }
+
+    .relic-slot.locked .relic-thumb {
+      filter: brightness(0.15) contrast(1.1);
+    }
+
+    .relic-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .relic-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fce7b4;
+      line-height: 1.2;
+      margin: 0 0 2px;
+      overflow-wrap: break-word;
+    }
+
+    .relic-meta {
+      font-size: 12.5px;
+      color: #cbb58d;
+      margin: 0;
+      line-height: 1.25;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    @media (max-height: 440px) {
+      .plaque-card {
+        padding: 14px 20px;
+      }
+      .plaque-title {
+        font-size: 28px;
+        margin-bottom: 6px;
+      }
+      .plaque-subtitle {
+        font-size: 14px;
+        margin-bottom: 10px;
+      }
+      .rule-pills {
+        margin-bottom: 12px;
+      }
+      .brass-btn {
+        min-height: 44px;
+        padding: 8px 22px;
+        font-size: 16px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Overlay (gated until scene is ready) -->
+  <div id="title-overlay" class="overlay-layer" role="dialog" aria-label="Vault of Factors Title">
+    <div class="plaque-card">
+      <p class="plaque-eyebrow">Royal Museum Archive • Grade 3 Vault</p>
+      <h1 class="plaque-title">Vault of Factors</h1>
+      <p class="plaque-subtitle">
+        Spin the brass gear dial to find the missing factor or divisor. Watch the gold array expand row by row, then turn the key to retract the steel bolts and claim ancient relics.
+      </p>
+      <div class="rule-pills">
+        <span class="rule-pill">Spin Dial 1–12</span>
+        <span class="rule-pill">Match Visual Array</span>
+        <span class="rule-pill">3 Streak = Mystery Door</span>
+      </div>
+      <button id="start-btn" class="brass-btn" type="button" disabled>Preparing Vault…</button>
+      <p id="title-hint" class="control-hint">Drag dial, click numbers, or use Arrow Keys + Enter</p>
+    </div>
+  </div>
+
+  <!-- Gallery Overlay -->
+  <div id="gallery-overlay" class="overlay-layer hidden" role="dialog" aria-label="Museum Relic Gallery">
+    <div class="plaque-card gallery-card">
+      <p class="plaque-eyebrow">Conservator's Wing</p>
+      <h2 class="plaque-title" style="font-size: clamp(24px, 3.8vw, 34px);">Relic Gallery</h2>
+      <p id="gallery-summary" class="plaque-subtitle" style="margin-bottom: 8px;">0 of 6 Ancient Relics Discovered</p>
+      <div id="gallery-grid" class="gallery-grid"></div>
+      <div class="btn-row">
+        <button id="gallery-close-btn" class="brass-btn" type="button">Return to Vault</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wing Complete Overlay -->
+  <div id="complete-overlay" class="overlay-layer hidden" role="dialog" aria-label="Vault Wing Unlocked">
+    <div class="plaque-card">
+      <p class="plaque-eyebrow">Expedition Milestone</p>
+      <h2 class="plaque-title" style="font-size: clamp(26px, 4.2vw, 40px);">Vault Wing Unlocked!</h2>
+      <p id="complete-stats" class="plaque-subtitle"></p>
+      <div class="btn-row">
+        <button id="continue-btn" class="brass-btn" type="button">Continue Deeper</button>
+        <button id="restart-btn" class="brass-btn secondary" type="button">New Expedition</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

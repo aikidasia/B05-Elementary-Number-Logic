@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Crate Harvest Market</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --wood-dark: #4e2e14;
+      --wood-mid: #8b5228;
+      --wood-light: #c8894b;
+      --cream: #fff9ec;
+      --cream-warm: #f8ebd1;
+      --accent-green: #2f9e44;
+      --accent-green-dark: #217332;
+      --accent-gold: #f59f00;
+      --accent-red: #d93829;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #f4d9a6;
+      font-family: 'VarelaRound', sans-serif;
+      color: var(--wood-dark);
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-root canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* TOP HUD BAR */
+    #top-hud {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top));
+      left: max(14px, env(safe-area-inset-left));
+      right: max(14px, env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .wood-pill {
+      background: linear-gradient(180deg, #fffaf0 0%, #f5e2bf 100%);
+      border: 3px solid var(--wood-mid);
+      border-radius: 999px;
+      padding: 6px 14px;
+      box-shadow: 0 3px 0 rgba(78, 46, 20, 0.35);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 17px;
+      color: var(--wood-dark);
+      white-space: nowrap;
+    }
+
+    .phase-pill {
+      background: linear-gradient(180deg, #ffe066 0%, #f59f00 100%);
+      border-color: #9c5700;
+      color: #4a2400;
+    }
+    .phase-pill[data-phase="orders"] {
+      background: linear-gradient(180deg, #8ce99a 0%, #37b24d 100%);
+      border-color: #1c6e2c;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    .seal-icon {
+      font-size: 18px;
+      line-height: 1;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .seal-icon.on {
+      color: #f08c00;
+      text-shadow: 0 1px 0 #7a4200;
+    }
+    .seal-icon.off {
+      color: #c8b69e;
+      opacity: 0.45;
+    }
+
+    #mute-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid var(--wood-mid);
+      background: linear-gradient(180deg, #fffaf0 0%, #f5e2bf 100%);
+      box-shadow: 0 3px 0 rgba(78, 46, 20, 0.35);
+      font-size: 19px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      pointer-events: auto;
+    }
+    #mute-btn:active {
+      transform: translateY(2px);
+    }
+
+    /* WOODEN CLIPBOARD SIDE PANEL */
+    #clipboard-panel {
+      position: absolute;
+      top: 66px;
+      left: max(14px, env(safe-area-inset-left));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      width: min(326px, 30vw);
+      min-width: 240px;
+      background: linear-gradient(180deg, #b87439 0%, #965726 100%);
+      border: 4px solid #5c3416;
+      border-radius: 18px;
+      padding: 14px 12px 12px;
+      box-shadow: 0 8px 20px rgba(45, 22, 6, 0.35);
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .clipboard-clip {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 84px;
+      height: 22px;
+      background: linear-gradient(180deg, #e0b354 0%, #a87624 100%);
+      border: 3px solid #5c3a12;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    .clipboard-paper {
+      flex: 1;
+      background: var(--cream);
+      border: 2px solid #dec9a4;
+      border-radius: 11px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .panel-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 20px;
+      color: var(--wood-dark);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px dashed #dec9a4;
+      padding-bottom: 6px;
+    }
+
+    /* TALLY LOG */
+    #tally-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .tally-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fffdf7;
+      border: 2px solid #ead9bc;
+      border-left-width: 5px;
+      border-radius: 10px;
+      padding: 5px 8px;
+    }
+
+    .tally-icon {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .tally-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tally-name {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 16px;
+      line-height: 1.1;
+    }
+
+    .tally-marks {
+      font-size: 13px;
+      color: #7c5838;
+      letter-spacing: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tally-count {
+      min-width: 34px;
+      height: 30px;
+      border-radius: 8px;
+      color: #ffffff;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+      padding: 0 7px;
+      flex-shrink: 0;
+    }
+
+    /* SCALE SELECTOR */
+    .scale-box {
+      background: var(--cream-warm);
+      border: 2px solid #dec9a4;
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .scale-label {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 14px;
+      color: #6b3f1d;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .scale-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .scale-btn {
+      min-height: 44px;
+      border: 2px solid var(--wood-mid);
+      border-radius: 10px;
+      background: #fffdf8;
+      color: var(--wood-dark);
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(78, 46, 20, 0.25);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .scale-btn.active {
+      background: linear-gradient(180deg, #ffd43b 0%, #f59f00 100%);
+      border-color: #8f4e00;
+      color: #3d1d00;
+      transform: translateY(-1px);
+    }
+    .scale-btn:active {
+      transform: translateY(2px);
+    }
+
+    #scale-legend {
+      font-size: 13px;
+      text-align: center;
+      color: #5c3a1e;
+    }
+
+    .primary-btn {
+      width: 100%;
+      min-height: 48px;
+      border: 3px solid var(--accent-green-dark);
+      border-radius: 12px;
+      background: linear-gradient(180deg, #51cf66 0%, #2f9e44 100%);
+      color: #ffffff;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 20px;
+      letter-spacing: 0.4px;
+      text-shadow: 0 2px 2px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 4px 0 var(--accent-green-dark);
+      cursor: pointer;
+      margin-top: auto;
+    }
+    .primary-btn:hover:not(:disabled) {
+      filter: brightness(1.05);
+    }
+    .primary-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 var(--accent-green-dark);
+    }
+    .primary-btn:disabled {
+      opacity: 0.65;
+      cursor: default;
+    }
+
+    /* BUYER ORDER CARD */
+    #order-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .buyer-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #fffdf7;
+      border: 2px solid #ead9bc;
+      border-radius: 12px;
+      padding: 6px 8px;
+    }
+
+    #buyer-avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 3px solid var(--wood-light);
+      background: #f9ebd2;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .buyer-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    #buyer-name {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 19px;
+      color: var(--wood-dark);
+      line-height: 1.1;
+    }
+
+    #order-counter {
+      font-size: 13px;
+      color: #825d3c;
+      margin-top: 2px;
+    }
+
+    .patience-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .patience-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #7a5230;
+      text-transform: uppercase;
+    }
+
+    .patience-track {
+      width: 100%;
+      height: 12px;
+      background: #e6d5b8;
+      border: 2px solid #b59469;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    #patience-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #51cf66, #2f9e44);
+      transition: width 0.12s linear;
+    }
+    #patience-fill.mid {
+      background: linear-gradient(90deg, #ffd43b, #f08c00);
+    }
+    #patience-fill.low {
+      background: linear-gradient(90deg, #ff6b6b, #c92a2a);
+    }
+
+    #order-prompt {
+      background: #fffdf7;
+      border: 2px solid #dec9a4;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 16px;
+      line-height: 1.38;
+      color: var(--wood-dark);
+    }
+
+    .fruit-tag {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 17px;
+    }
+
+    #order-choices {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .choice-btn {
+      min-height: 48px;
+      padding: 8px 10px;
+      border: 3px solid var(--wood-mid);
+      border-radius: 12px;
+      background: linear-gradient(180deg, #fffdf8 0%, #f5e2bf 100%);
+      color: var(--wood-dark);
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(78, 46, 20, 0.3);
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+    .choice-btn:hover {
+      background: linear-gradient(180deg, #fff3bf 0%, #ffe066 100%);
+    }
+    .choice-btn:active {
+      transform: translateY(2px);
+    }
+
+    .slice-tip {
+      font-size: 13px;
+      color: #7c5634;
+      background: #f8ebd1;
+      border-radius: 9px;
+      padding: 7px 9px;
+      text-align: center;
+      margin-top: auto;
+    }
+
+    /* BOTTOM CRATE SUPPLY DOCK */
+    #supply-dock {
+      position: absolute;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: min(352px, 32vw);
+      right: max(18px, env(safe-area-inset-right));
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .dock-tray {
+      background: linear-gradient(180deg, #a6652f 0%, #7d471d 100%);
+      border: 3px solid #4e2e14;
+      border-radius: 16px;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 16px rgba(45, 22, 6, 0.35);
+      pointer-events: auto;
+      flex-wrap: nowrap;
+    }
+
+    .dock-btn {
+      min-height: 48px;
+      padding: 6px 14px;
+      border: 3px solid #5c3416;
+      border-radius: 11px;
+      background: linear-gradient(180deg, #fffaf0 0%, #f0d7ac 100%);
+      color: var(--wood-dark);
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #4e2e14;
+      white-space: nowrap;
+    }
+    .dock-btn.active {
+      background: linear-gradient(180deg, #ffe066 0%, #f59f00 100%);
+      border-color: #7a4100;
+      transform: translateY(-2px);
+    }
+    .dock-btn.danger {
+      background: linear-gradient(180deg, #ffe3e3 0%, #ffc9c9 100%);
+      border-color: #a61e1e;
+      color: #821414;
+    }
+    .dock-btn.danger.active {
+      background: linear-gradient(180deg, #ff8787 0%, #e03131 100%);
+      color: #ffffff;
+    }
+
+    .dock-badge {
+      background: var(--wood-dark);
+      color: #fff9ec;
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 13px;
+    }
+
+    /* TOAST NOTIFICATION */
+    #toast-banner {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      background: #4e2e14;
+      color: #fff9ec;
+      border: 3px solid #ffd43b;
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 15px;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.28);
+      z-index: 30;
+      max-width: min(520px, 52vw);
+      text-align: center;
+      pointer-events: none;
+    }
+    #toast-banner[data-kind="success"] {
+      background: #2b8a3e;
+      border-color: #b2f2bb;
+    }
+    #toast-banner[data-kind="error"] {
+      background: #c92a2a;
+      border-color: #ffc9c9;
+    }
+    #toast-banner[data-kind="warn"] {
+      background: #d9480f;
+      border-color: #ffd8a8;
+    }
+
+    /* DRAG GHOST */
+    #drag-ghost {
+      position: fixed;
+      transform: translate(-50%, -50%);
+      background: #ffe066;
+      border: 3px solid #5c3416;
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 16px;
+      color: #4e2e14;
+      pointer-events: none;
+      z-index: 50;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+    }
+
+    /* TITLE OVERLAY */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 24, 8, 0.34);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      pointer-events: auto;
+      z-index: 40;
+      cursor: pointer;
+    }
+
+    .signboard-card {
+      background: linear-gradient(180deg, #fff9ec 0%, #f5e2bf 100%);
+      border: 6px solid #7a451e;
+      border-radius: 26px;
+      padding: 26px 34px;
+      max-width: 500px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(45, 22, 6, 0.45), inset 0 0 0 3px #e5be82;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .title-eyebrow {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 14px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #ffffff;
+      background: #d93829;
+      padding: 4px 14px;
+      border-radius: 999px;
+      border: 2px solid #8a1d14;
+    }
+
+    .title-heading {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(34px, 5vw, 48px);
+      line-height: 1.05;
+      color: #4e2e14;
+      margin: 0;
+      text-shadow: 0 2px 0 #ffffff;
+    }
+
+    .title-subtitle {
+      font-size: 16px;
+      line-height: 1.4;
+      color: #6b4220;
+      margin: 0;
+    }
+
+    .title-crates-preview {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      align-items: center;
+    }
+    .title-crates-preview img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.2));
+    }
+
+    #start-btn {
+      min-width: 230px;
+      min-height: 54px;
+      font-size: 24px;
+      padding: 10px 28px;
+      margin-top: 4px;
+    }
+
+    /* DAY COMPLETE / GAME OVER MODAL */
+    #modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 24, 8, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      pointer-events: auto;
+      z-index: 45;
+    }
+
+    .modal-stats-row {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      flex: 1;
+      min-width: 105px;
+      background: #fffdf7;
+      border: 2px solid #dec9a4;
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .stat-pill span {
+      font-size: 12px;
+      color: #825d3c;
+      text-transform: uppercase;
+    }
+    .stat-pill strong {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 22px;
+      color: var(--wood-dark);
+    }
+
+    /* COMPACT LANDSCAPE PHONE (844x390) */
+    @media (max-height: 460px) {
+      #top-hud {
+        top: 6px;
+        left: 10px;
+        right: 10px;
+      }
+      .wood-pill {
+        padding: 4px 10px;
+        font-size: 14px;
+        border-width: 2px;
+      }
+      #mute-btn {
+        width: 38px;
+        height: 38px;
+        font-size: 16px;
+      }
+      #clipboard-panel {
+        top: 48px;
+        bottom: 6px;
+        left: 10px;
+        width: 248px;
+        min-width: 230px;
+        padding: 8px 7px 7px;
+      }
+      .clipboard-paper {
+        padding: 6px 7px;
+        gap: 4px;
+      }
+      #build-section {
+        gap: 5px !important;
+      }
+      .panel-title {
+        font-size: 14px;
+        padding-bottom: 3px;
+      }
+      #tally-list {
+        gap: 4px;
+      }
+      .tally-row {
+        padding: 2px 6px;
+      }
+      .tally-icon {
+        width: 22px;
+        height: 22px;
+      }
+      .tally-name {
+        font-size: 13px;
+      }
+      .tally-marks {
+        font-size: 11px;
+      }
+      .tally-count {
+        height: 22px;
+        font-size: 14px;
+      }
+      .scale-box {
+        padding: 5px 6px;
+        gap: 4px;
+      }
+      .scale-label {
+        font-size: 12px;
+      }
+      .scale-btn {
+        min-height: 30px;
+        font-size: 14px;
+      }
+      #scale-legend {
+        font-size: 12px;
+      }
+      .primary-btn {
+        min-height: 36px;
+        font-size: 15px;
+      }
+      #supply-dock {
+        bottom: 6px;
+        left: 266px;
+      }
+      .dock-tray {
+        padding: 4px 8px;
+        gap: 6px;
+      }
+      .dock-btn {
+        min-height: 40px;
+        padding: 4px 10px;
+        font-size: 14px;
+      }
+      #buyer-avatar {
+        width: 44px;
+        height: 44px;
+      }
+      #order-prompt {
+        padding: 7px 9px;
+        font-size: 14px;
+      }
+      .choice-btn {
+        min-height: 40px;
+        font-size: 16px;
+      }
+      .signboard-card {
+        padding: 16px 22px;
+        gap: 8px;
+      }
+      .title-crates-preview img {
+        width: 40px;
+        height: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <div class="ui-layer">
+    <!-- TOP HUD -->
+    <div id="top-hud" class="hidden">
+      <div class="hud-group">
+        <div class="wood-pill" id="hud-day">Day 1</div>
+        <div class="wood-pill phase-pill" id="hud-phase" data-phase="build">Step 1: Stack Crates</div>
+      </div>
+      <div class="hud-group">
+        <div class="wood-pill" title="Warehouse Ledger Seals">
+          <span>Ledger</span>
+          <span id="hud-lives"></span>
+        </div>
+        <div class="wood-pill" title="Market Coins">
+          <span>🪙</span>
+          <span id="hud-coins">0</span>
+        </div>
+        <button id="mute-btn" type="button" aria-label="Mute audio">🔊</button>
+      </div>
+    </div>
+
+    <!-- LEFT WOODEN CLIPBOARD -->
+    <aside id="clipboard-panel" class="hidden" aria-label="Market Analyst Clipboard">
+      <div class="clipboard-clip" aria-hidden="true"></div>
+      <div class="clipboard-paper">
+        <!-- PHASE 1: HARVEST LOG & SCALE -->
+        <div id="build-section" style="display:flex; flex-direction:column; gap:10px; flex:1;">
+          <h2 class="panel-title">
+            <span>Harvest Log</span>
+            <span style="font-size:13px; color:#825d3c;">Raw Tally</span>
+          </h2>
+          <div id="tally-list"></div>
+
+          <div class="scale-box">
+            <div class="scale-label">Crate Scale (1 Full Crate =)</div>
+            <div class="scale-row">
+              <button type="button" class="scale-btn active" data-scale="2">2</button>
+              <button type="button" class="scale-btn" data-scale="5">5</button>
+              <button type="button" class="scale-btn" data-scale="10">10</button>
+            </div>
+            <div id="scale-legend">1 Full Crate = <strong>2</strong> | ½ Crate = <strong>1</strong></div>
+          </div>
+
+          <button id="check-graph-btn" type="button" class="primary-btn">Check Graph ✓</button>
+        </div>
+
+        <!-- PHASE 2: BUYER ORDER -->
+        <div id="order-section" class="hidden">
+          <div class="buyer-header">
+            <img id="buyer-avatar" src="assets/sprites/buyer_0.png" alt="Market Buyer">
+            <div class="buyer-meta">
+              <div id="buyer-name">Baker Ben</div>
+              <div id="order-counter">Order 1 / 3</div>
+            </div>
+          </div>
+
+          <div class="patience-wrap">
+            <div class="patience-label">Buyer Patience</div>
+            <div class="patience-track">
+              <div id="patience-fill"></div>
+            </div>
+          </div>
+
+          <div id="order-prompt"></div>
+          <div id="order-choices"></div>
+          <div class="slice-tip">💡 Tap bars on the graph to draw a comparison slice line!</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- BOTTOM CRATE SUPPLY DOCK (BUILD PHASE) -->
+    <div id="supply-dock" class="hidden">
+      <div class="dock-tray">
+        <button id="dock-full" type="button" class="dock-btn active">
+          <span>Full Crate</span>
+          <span class="dock-badge" id="dock-full-val">+2</span>
+        </button>
+        <button id="dock-half" type="button" class="dock-btn">
+          <span>Half Crate</span>
+          <span class="dock-badge" id="dock-half-val">+1</span>
+        </button>
+        <button id="dock-remove" type="button" class="dock-btn danger">
+          <span>Remove −</span>
+        </button>
+        <button id="dock-clear" type="button" class="dock-btn">
+          <span>Clear</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast-banner" class="hidden" role="status" aria-live="polite"></div>
+    <div id="drag-ghost" class="hidden"></div>
+
+    <!-- TITLE SCREEN OVERLAY -->
+    <div id="title-overlay">
+      <div class="signboard-card">
+        <div class="title-eyebrow">Cooperative Market Math</div>
+        <h1 class="title-heading">Crate Harvest Market</h1>
+        <div class="title-crates-preview">
+          <img src="assets/sprites/crate_apple.png" alt="Apples">
+          <img src="assets/sprites/crate_pear.png" alt="Pears">
+          <img src="assets/sprites/crate_orange.png" alt="Oranges">
+          <img src="assets/sprites/crate_berry.png" alt="Berries">
+        </div>
+        <p class="title-subtitle">
+          Stack scaled full &amp; half produce crates to chart the daily harvest, then compare bar heights to fill buyer orders!
+        </p>
+        <button id="start-btn" type="button" class="primary-btn" disabled>Loading Market…</button>
+      </div>
+    </div>
+
+    <!-- DAY COMPLETE / GAME OVER MODAL -->
+    <div id="modal-overlay" class="hidden">
+      <div class="signboard-card">
+        <h2 class="title-heading" id="modal-title" style="font-size:34px;">Day Complete!</h2>
+        <p class="title-subtitle" id="modal-subtitle"></p>
+        <div class="modal-stats-row" id="modal-stats"></div>
+        <button id="modal-action-btn" type="button" class="primary-btn" style="max-width:260px;">Next Market Day</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

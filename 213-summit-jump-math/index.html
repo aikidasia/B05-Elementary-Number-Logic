@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Summit Jump Math</title>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --font-display: 'LilitaOne', 'Trebuchet MS', sans-serif;
+      --font-body: 'VarelaRound', 'Segoe UI', sans-serif;
+      --ink: #2b211a;
+      --cream: #fff8eb;
+      --sand: #f4e1be;
+      --coral: #ef5b43;
+      --coral-dark: #c53e29;
+      --amber: #f5a623;
+      --amber-dark: #c97f0a;
+      --emerald: #26a96c;
+      --emerald-dark: #197c4d;
+      --sky: #2c92d5;
+      --sky-dark: #1d6ca1;
+      --violet: #7c52c9;
+      --violet-dark: #57339b;
+      --slate: #435669;
+      --slate-dark: #2c3b4a;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2f8dd6;
+      font-family: var(--font-body);
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay root: pointer-events none except interactive children */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---------------- TITLE OVERLAY ---------------- */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 42%, rgba(25, 62, 102, 0.22), rgba(16, 35, 58, 0.56));
+      pointer-events: auto;
+    }
+
+    .title-card {
+      background: linear-gradient(180deg, #fffdf7 0%, #f9ebd0 100%);
+      border: 4px solid var(--ink);
+      border-radius: 26px;
+      box-shadow: 0 12px 0 rgba(43, 33, 26, 0.45), 0 18px 40px rgba(0, 0, 0, 0.35);
+      padding: 24px 32px 26px;
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+    }
+
+    .title-badge {
+      display: inline-block;
+      background: var(--emerald);
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      padding: 5px 14px;
+      border-radius: 999px;
+      border: 2.5px solid var(--ink);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+
+    .title-heading {
+      font-family: var(--font-display);
+      font-size: clamp(34px, 6vw, 52px);
+      line-height: 1.05;
+      color: var(--coral);
+      text-shadow: 0 3px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 2px 2px 0 var(--ink);
+      margin: 4px 0 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .title-subtitle {
+      font-size: clamp(14px, 2.2vw, 17px);
+      line-height: 1.4;
+      color: #4b392c;
+      margin: 0 0 18px;
+    }
+
+    .btn-primary {
+      font-family: var(--font-display);
+      font-size: 26px;
+      letter-spacing: 0.05em;
+      color: #fff;
+      background: linear-gradient(180deg, #ff7659 0%, var(--coral) 100%);
+      border: 3.5px solid var(--ink);
+      border-radius: 18px;
+      padding: 12px 40px;
+      min-height: 54px;
+      box-shadow: 0 6px 0 var(--coral-dark), 0 8px 16px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 var(--coral-dark);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .peak-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .peak-pill {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 6px 12px;
+      min-height: 36px;
+      border-radius: 12px;
+      border: 2.5px solid var(--ink);
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 3px 0 rgba(43, 33, 26, 0.25);
+    }
+
+    .peak-pill.active {
+      background: var(--amber);
+      color: var(--ink);
+    }
+
+    .peak-pill .stars {
+      color: #e69100;
+      letter-spacing: -1px;
+    }
+
+    /* ---------------- TOP HUD ---------------- */
+    #hud-top {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-plate {
+      background: rgba(255, 248, 235, 0.95);
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      padding: 5px 12px;
+      box-shadow: 0 4px 0 rgba(43, 33, 26, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.05;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #705845;
+    }
+
+    .hud-val {
+      font-family: var(--font-display);
+      font-size: 22px;
+      color: var(--ink);
+    }
+
+    .hud-val.target {
+      color: var(--coral);
+    }
+
+    .hud-val.current {
+      color: var(--sky-dark);
+    }
+
+    .hud-val.moves {
+      color: var(--emerald-dark);
+    }
+
+    .peak-name-btn {
+      font-family: var(--font-display);
+      font-size: 17px;
+      color: var(--ink);
+      background: var(--amber);
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      padding: 7px 14px;
+      min-height: 44px;
+      box-shadow: 0 4px 0 var(--amber-dark);
+      cursor: pointer;
+    }
+
+    .hud-icon-btn {
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: #fff;
+      background: var(--slate);
+      border: 3px solid var(--ink);
+      border-radius: 13px;
+      padding: 6px 12px;
+      min-width: 44px;
+      min-height: 44px;
+      box-shadow: 0 4px 0 var(--slate-dark);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .hud-icon-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 var(--slate-dark);
+    }
+
+    .hud-icon-btn.anchor-btn {
+      background: var(--emerald);
+      box-shadow: 0 4px 0 var(--emerald-dark);
+    }
+
+    .hud-icon-btn.undo-btn {
+      background: var(--amber);
+      color: var(--ink);
+      box-shadow: 0 4px 0 var(--amber-dark);
+    }
+
+    /* Mini number-line overview bar */
+    #mini-line-wrap {
+      align-self: center;
+      width: min(640px, 92vw);
+      background: rgba(255, 248, 235, 0.92);
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 5px 14px;
+      box-shadow: 0 3px 0 rgba(43, 33, 26, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mini-edge {
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: #5b4738;
+      min-width: 28px;
+      text-align: center;
+    }
+
+    #mini-track {
+      position: relative;
+      flex: 1;
+      height: 12px;
+      background: #e4cfa9;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+    }
+
+    #mini-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      background: linear-gradient(90deg, #42c58a, #f5a623);
+      border-radius: 999px;
+      transition: left 0.25s ease, width 0.25s ease;
+    }
+
+    .mini-marker {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+    }
+
+    .mini-marker.anchor {
+      background: var(--emerald);
+      width: 10px;
+      height: 10px;
+    }
+
+    .mini-marker.target {
+      background: #ffd43b;
+      width: 15px;
+      height: 15px;
+      z-index: 2;
+    }
+
+    .mini-marker.player {
+      background: var(--coral);
+      width: 17px;
+      height: 17px;
+      z-index: 3;
+      box-shadow: 0 0 0 2px #fff;
+      transition: left 0.25s ease;
+    }
+
+    /* ---------------- MIDDLE BANNERS (WIND / EVENT TOAST) ---------------- */
+    #mid-banners {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    #wind-banner {
+      background: linear-gradient(90deg, #1b6ea8, #2fa3d6);
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      padding: 5px 16px;
+      border-radius: 999px;
+      border: 2.5px solid var(--ink);
+      box-shadow: 0 4px 0 rgba(20, 50, 75, 0.45);
+    }
+
+    #event-toast {
+      background: rgba(43, 33, 26, 0.9);
+      color: #fff8eb;
+      font-family: var(--font-display);
+      font-size: 17px;
+      padding: 6px 18px;
+      border-radius: 14px;
+      border: 2.5px solid #ffd43b;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      transition: opacity 0.25s ease;
+    }
+
+    /* ---------------- BOTTOM JUMP CONTROLS ---------------- */
+    #jump-dock {
+      align-self: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      max-width: 100%;
+    }
+
+    .jump-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: rgba(255, 248, 235, 0.94);
+      border: 3.5px solid var(--ink);
+      border-radius: 20px;
+      padding: 8px 12px;
+      box-shadow: 0 6px 0 rgba(43, 33, 26, 0.42), 0 10px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .jump-divider {
+      width: 2px;
+      height: 36px;
+      background: rgba(43, 33, 26, 0.22);
+      border-radius: 2px;
+      margin: 0 2px;
+    }
+
+    .jump-btn {
+      font-family: var(--font-display);
+      font-size: 20px;
+      color: #fff;
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      min-width: 58px;
+      min-height: 48px;
+      padding: 6px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      position: relative;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .jump-btn .key-hint {
+      font-family: var(--font-body);
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+
+    .jump-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    .jump-btn:active:not(:disabled) {
+      transform: translateY(3px);
+    }
+
+    .jump-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .jump-btn.pos-1 { background: var(--sky); box-shadow: 0 4px 0 var(--sky-dark); }
+    .jump-btn.pos-5 { background: var(--emerald); box-shadow: 0 4px 0 var(--emerald-dark); }
+    .jump-btn.pos-10 { background: var(--amber); color: var(--ink); box-shadow: 0 4px 0 var(--amber-dark); }
+    .jump-btn.pos-100 { background: var(--coral); box-shadow: 0 4px 0 var(--coral-dark); }
+
+    .jump-btn.neg {
+      background: var(--violet);
+      box-shadow: 0 4px 0 var(--violet-dark);
+    }
+
+    .jump-btn.ten-btn {
+      background: linear-gradient(180deg, #27c0a8 0%, #159481 100%);
+      box-shadow: 0 4px 0 #0d695b;
+      min-width: 96px;
+      font-size: 16px;
+      padding: 6px 12px;
+    }
+
+    .jump-btn.ten-btn .ten-sub {
+      font-family: var(--font-body);
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 2px;
+      color: #e6fffb;
+    }
+
+    /* ---------------- MODALS (QUIZ & VICTORY) ---------------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(20, 32, 48, 0.58);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: linear-gradient(180deg, #fffdf7 0%, #f9ebd0 100%);
+      border: 4px solid var(--ink);
+      border-radius: 24px;
+      box-shadow: 0 10px 0 rgba(43, 33, 26, 0.48);
+      padding: 22px 26px;
+      max-width: 460px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 30px;
+      color: var(--coral);
+      margin: 0 0 6px;
+    }
+
+    .modal-sub {
+      font-size: 15px;
+      color: #4b392c;
+      margin: 0 0 14px;
+    }
+
+    .quiz-prompt {
+      font-family: var(--font-display);
+      font-size: 32px;
+      color: var(--ink);
+      background: #fff;
+      border: 3px solid var(--ink);
+      border-radius: 16px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+
+    .quiz-choices {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .quiz-choice-btn {
+      font-family: var(--font-display);
+      font-size: 24px;
+      color: #fff;
+      background: var(--sky);
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      min-height: 54px;
+      box-shadow: 0 5px 0 var(--sky-dark);
+      cursor: pointer;
+    }
+
+    .quiz-choice-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--sky-dark);
+    }
+
+    .victory-stars {
+      font-size: 46px;
+      line-height: 1.1;
+      margin: 6px 0 8px;
+      letter-spacing: 6px;
+    }
+
+    .decomp-box {
+      background: #fff;
+      border: 2.5px solid var(--ink);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 14px;
+      color: #3d2e24;
+      margin: 10px 0 16px;
+      word-break: break-word;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-secondary {
+      font-family: var(--font-display);
+      font-size: 20px;
+      color: var(--ink);
+      background: var(--sand);
+      border: 3px solid var(--ink);
+      border-radius: 16px;
+      padding: 10px 22px;
+      min-height: 48px;
+      box-shadow: 0 5px 0 #bfa57b;
+      cursor: pointer;
+    }
+
+    /* ---------------- RESPONSIVE / MOBILE ---------------- */
+    @media (pointer: coarse) {
+      .jump-btn .key-hint {
+        display: none;
+      }
+      .jump-btn {
+        min-width: 52px;
+        min-height: 48px;
+      }
+    }
+
+    @media (max-width: 900px) {
+      #ui-root {
+        padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(10px + var(--safe-left));
+      }
+      .hud-plate {
+        padding: 4px 9px;
+      }
+      .hud-val {
+        font-size: 18px;
+      }
+      .peak-name-btn {
+        font-size: 15px;
+        padding: 5px 10px;
+        min-height: 40px;
+      }
+      .jump-bar {
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      .jump-btn {
+        font-size: 17px;
+        min-width: 48px;
+        min-height: 44px;
+        padding: 5px 8px;
+      }
+      .jump-btn.ten-btn {
+        min-width: 82px;
+        font-size: 14px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #mini-line-wrap {
+        padding: 3px 10px;
+      }
+      .title-card {
+        padding: 14px 22px 16px;
+      }
+      .title-heading {
+        font-size: 32px;
+        margin: 2px 0 6px;
+      }
+      .title-subtitle {
+        font-size: 13px;
+        margin-bottom: 10px;
+      }
+      .btn-primary {
+        font-size: 20px;
+        padding: 8px 28px;
+        min-height: 44px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Live HUD Overlay -->
+  <div id="ui-root">
+    <div id="hud-top" class="hidden">
+      <div class="hud-row">
+        <div class="hud-group">
+          <button id="btn-peak-select" class="peak-name-btn interactive" title="Switch Peak">Peak 1: Pine Trail</button>
+          <div class="hud-plate">
+            <div class="hud-stat">
+              <span class="hud-label">Elevation</span>
+              <span id="hud-current" class="hud-val current">14</span>
+            </div>
+            <div style="font-family:var(--font-display);font-size:20px;color:#9b836b;">→</div>
+            <div class="hud-stat">
+              <span class="hud-label">Summit</span>
+              <span id="hud-target" class="hud-val target">47</span>
+            </div>
+          </div>
+          <div class="hud-plate">
+            <div class="hud-stat">
+              <span class="hud-label">Moves / Par</span>
+              <span id="hud-moves" class="hud-val moves">0 / 6</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <button id="btn-undo" class="hud-icon-btn undo-btn interactive" title="Undo last jump (Z)">↺ Undo</button>
+          <button id="btn-anchor" class="hud-icon-btn anchor-btn interactive" title="Reset to last anchor (R)">⚑ Anchor</button>
+          <button id="btn-mute" class="hud-icon-btn interactive" title="Toggle Sound" aria-label="Toggle Sound">SFX ON</button>
+        </div>
+      </div>
+
+      <div id="mini-line-wrap">
+        <span id="mini-min" class="mini-edge">0</span>
+        <div id="mini-track">
+          <div id="mini-fill"></div>
+          <div id="mini-markers"></div>
+          <div id="mini-target" class="mini-marker target" title="Summit Target"></div>
+          <div id="mini-player" class="mini-marker player" title="Climber"></div>
+        </div>
+        <span id="mini-max" class="mini-edge">60</span>
+      </div>
+
+      <div id="mid-banners">
+        <div id="wind-banner" class="hidden">WIND GUST: +2 on next jump!</div>
+        <div id="event-toast" class="hidden">Anchor Saved!</div>
+      </div>
+    </div>
+
+    <div id="jump-dock" class="hidden">
+      <div class="jump-bar interactive">
+        <button id="btn-neg-100" class="jump-btn neg hidden" data-delta="-100">
+          <span>-100</span><span class="key-hint">⇧4</span>
+        </button>
+        <button id="btn-neg-10" class="jump-btn neg" data-delta="-10">
+          <span>-10</span><span class="key-hint">⇧3</span>
+        </button>
+        <button id="btn-neg-5" class="jump-btn neg" data-delta="-5">
+          <span>-5</span><span class="key-hint">⇧2</span>
+        </button>
+        <button id="btn-neg-1" class="jump-btn neg" data-delta="-1">
+          <span>-1</span><span class="key-hint">⇧1</span>
+        </button>
+
+        <div class="jump-divider"></div>
+
+        <button id="btn-bench-ten" class="jump-btn ten-btn" data-ten="1">
+          <span id="ten-label">Next 10</span>
+          <span id="ten-sub" class="ten-sub">+6 → 20</span>
+        </button>
+
+        <div class="jump-divider"></div>
+
+        <button id="btn-pos-1" class="jump-btn pos-1" data-delta="1">
+          <span>+1</span><span class="key-hint">1</span>
+        </button>
+        <button id="btn-pos-5" class="jump-btn pos-5" data-delta="5">
+          <span>+5</span><span class="key-hint">2</span>
+        </button>
+        <button id="btn-pos-10" class="jump-btn pos-10" data-delta="10">
+          <span>+10</span><span class="key-hint">3</span>
+        </button>
+        <button id="btn-pos-100" class="jump-btn pos-100 hidden" data-delta="100">
+          <span>+100</span><span class="key-hint">4</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay over live animated world (revealed once BootScene hands off to GameScene) -->
+  <div id="title-overlay" class="hidden">
+    <div class="title-card">
+      <div class="title-badge">Grade 1 &amp; 2 Open Number Line</div>
+      <h1 class="title-heading">Summit Jump Math</h1>
+      <p class="title-subtitle">
+        Chain friendly-number jumps (+1, +5, +10, +100) along the alpine cliff ledge to land right on the summit flag in the fewest moves!
+      </p>
+      <button id="btn-start" class="btn-primary" disabled>START CLIMB</button>
+      <div id="title-peak-pills" class="peak-pills"></div>
+    </div>
+  </div>
+
+  <!-- Mountain Goat Quiz Modal -->
+  <div id="quiz-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="title-badge" style="background:var(--amber);color:var(--ink);">MOUNTAIN GOAT REST STOP</div>
+      <h2 class="modal-title" style="font-size:26px;">Bonus Mental Math!</h2>
+      <p class="modal-sub">Answer right to earn a <strong>-1 Move</strong> trail boost!</p>
+      <div id="quiz-question" class="quiz-prompt">20 + 15 = ?</div>
+      <div id="quiz-choices" class="quiz-choices"></div>
+    </div>
+  </div>
+
+  <!-- Summit Victory Modal -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="title-badge" style="background:var(--emerald);">Summit Reached!</div>
+      <h2 id="victory-title" class="modal-title">Pine Trail Cleared!</h2>
+      <div id="victory-stars" class="victory-stars">★★★</div>
+      <p id="victory-stats" class="modal-sub">Reached 47 in 5 moves (Par 6)</p>
+      <div id="victory-decomp" class="decomp-box">14 + 6 + 10 + 10 + 5 + 1 + 1 = 47</div>
+      <div class="modal-actions">
+        <button id="btn-replay" class="btn-secondary">↺ Replay</button>
+        <button id="btn-next-peak" class="btn-primary" style="font-size:22px;padding:10px 28px;min-height:48px;">Next Peak →</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
