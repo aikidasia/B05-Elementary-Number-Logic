@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Voxel Hull Architects</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+      "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"
+    }
+  }
+  </script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-plate: rgba(8, 24, 42, 0.86);
+      --bg-plate-strong: rgba(6, 18, 34, 0.94);
+      --border-cyan: rgba(56, 189, 248, 0.45);
+      --border-bright: rgba(34, 211, 238, 0.85);
+      --cyan: #22d3ee;
+      --sky: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --coral: #fb7185;
+      --text: #e6f4ff;
+      --muted: #93b8d6;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0a1e33;
+      color: var(--text);
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    #viewport {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .mono {
+      font-family: 'Space Mono', monospace;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Overlay over live animated 3D shipyard */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(28px, env(safe-area-inset-top)) 24px max(32px, env(safe-area-inset-bottom));
+      background: radial-gradient(circle at 50% 45%, rgba(6, 22, 40, 0.12) 0%, rgba(4, 16, 30, 0.72) 100%);
+    }
+
+    .title-card {
+      text-align: center;
+      background: var(--bg-plate);
+      border: 1.5px solid var(--border-bright);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(34, 211, 238, 0.12);
+      padding: 18px 34px;
+      border-radius: 10px;
+      backdrop-filter: blur(8px);
+      max-width: 580px;
+    }
+
+    .title-kicker {
+      font-size: 13px;
+      letter-spacing: 0.22em;
+      color: var(--cyan);
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .title-main {
+      margin: 0;
+      font-size: clamp(28px, 4.6vw, 48px);
+      line-height: 1.06;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-shadow: 0 2px 14px rgba(34, 211, 238, 0.45);
+    }
+
+    .title-sub {
+      margin: 10px 0 0;
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .title-cta-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #btn-start {
+      min-width: 240px;
+      min-height: 52px;
+      padding: 12px 32px;
+      border-radius: 8px;
+      border: 2px solid var(--cyan);
+      background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+      color: #ffffff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(14, 165, 233, 0.48);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    #btn-start:hover:not(:disabled) {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    #btn-start:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    #btn-start:disabled {
+      opacity: 0.72;
+      cursor: wait;
+    }
+
+    /* Gameplay HUD Root */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+               max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    /* Top HUD Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .top-left, .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .plate {
+      background: var(--bg-plate);
+      border: 1px solid var(--border-cyan);
+      border-radius: 8px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    #contract-select {
+      appearance: none;
+      background: var(--bg-plate-strong);
+      color: #ffffff;
+      border: 1px solid var(--border-bright);
+      border-radius: 8px;
+      padding: 8px 14px;
+      min-height: 40px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      max-width: 300px;
+    }
+
+    #target-badge {
+      padding: 8px 14px;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--amber);
+      border-color: rgba(251, 191, 36, 0.6);
+    }
+
+    .credits-pill {
+      padding: 8px 14px;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--emerald);
+      border-color: rgba(52, 211, 153, 0.5);
+    }
+
+    .hud-btn {
+      position: relative;
+      min-height: 40px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-cyan);
+      background: var(--bg-plate);
+      color: var(--text);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(14, 42, 70, 0.92);
+    }
+
+    .hud-btn.is-muted {
+      color: var(--muted);
+      border-color: rgba(147, 184, 214, 0.3);
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 8px var(--amber);
+    }
+
+    /* Validation Feedback Banner (Top-Center Safe Zone) */
+    #feedback-banner {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      pointer-events: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      text-align: center;
+      max-width: min(520px, 90vw);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    #feedback-banner.is-ok {
+      background: rgba(6, 52, 42, 0.92);
+      border: 1.5px solid var(--emerald);
+    }
+
+    #feedback-banner.is-err {
+      background: rgba(64, 16, 24, 0.92);
+      border: 1.5px solid var(--coral);
+    }
+
+    #feedback-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+    }
+
+    #feedback-detail {
+      font-size: 13px;
+      color: #dbeafe;
+      margin-top: 3px;
+    }
+
+    /* Main Workspace Layout: Left Hint + Right Blueprint Control Panel */
+    .mid-row {
+      display: flex;
+      justify-content: flex-end;
+      align-items: flex-end;
+      flex: 1;
+      min-height: 0;
+      padding-top: 8px;
+    }
+
+    .blueprint-panel {
+      pointer-events: auto;
+      width: 310px;
+      max-height: calc(100dvh - 110px);
+      overflow-y: auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #contract-brief {
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+
+    #constraint-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--amber);
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 6px;
+      padding: 4px 8px;
+      letter-spacing: 0.04em;
+    }
+
+    #formula-panel {
+      background: rgba(4, 15, 28, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 6px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .formula-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .f-label {
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .f-val {
+      color: #ffffff;
+      font-size: 13px;
+    }
+
+    .formula-status {
+      margin-top: 3px;
+      padding-top: 5px;
+      border-top: 1px solid rgba(56, 189, 248, 0.2);
+      font-size: 12px;
+      text-align: center;
+      font-weight: 700;
+    }
+    .formula-status.match { color: var(--emerald); }
+    .formula-status.over { color: var(--coral); }
+    .formula-status.under { color: var(--amber); }
+
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+    }
+    .dot-a { background: var(--cyan); }
+    .dot-b { background: var(--amber); }
+
+    /* Single Prism Sliders & Steppers */
+    #controls-body {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dim-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .dim-hdr {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .dim-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      border: 1px solid var(--border-cyan);
+      background: rgba(14, 42, 70, 0.85);
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .dim-slider {
+      flex: 1;
+      accent-color: var(--cyan);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    /* Composite Split & Compact Steppers */
+    .split-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .split-btn {
+      min-height: 36px;
+      border-radius: 6px;
+      border: 1px solid var(--border-cyan);
+      background: rgba(8, 28, 48, 0.85);
+      color: var(--muted);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .split-btn.active {
+      background: rgba(14, 165, 233, 0.28);
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    .prism-group {
+      background: rgba(4, 16, 30, 0.6);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 6px;
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .prism-hdr {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .triple-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .mini-step {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(10, 30, 52, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 5px;
+      padding: 3px 4px;
+      gap: 2px;
+    }
+
+    .mini-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      padding-left: 2px;
+    }
+
+    .mini-val {
+      font-size: 13px;
+      color: #ffffff;
+      min-width: 14px;
+      text-align: center;
+    }
+
+    .mini-btn {
+      width: 24px;
+      height: 28px;
+      border-radius: 4px;
+      border: none;
+      background: rgba(56, 189, 248, 0.22);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mini-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    #btn-load-cargo {
+      width: 100%;
+      min-height: 46px;
+      border-radius: 8px;
+      border: 1.5px solid var(--emerald);
+      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.38);
+    }
+
+    #btn-load-cargo:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+
+    #btn-load-cargo:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    #control-hint {
+      font-size: 12px;
+      color: rgba(219, 234, 254, 0.78);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+      align-self: flex-start;
+      margin-top: 6px;
+    }
+
+    /* Modals (Contract Complete & Upgrades) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(3, 12, 24, 0.72);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      background: var(--bg-plate-strong);
+      border: 1.5px solid var(--border-bright);
+      border-radius: 12px;
+      padding: 22px 24px;
+      width: min(440px, 94vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 22px;
+      color: #ffffff;
+      letter-spacing: 0.04em;
+    }
+
+    .stars-big {
+      font-size: 32px;
+      color: var(--amber);
+      text-align: center;
+      letter-spacing: 6px;
+    }
+
+    .reward-pill {
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--emerald);
+    }
+
+    .upgrade-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(10, 30, 52, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .upg-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .upg-tier {
+      font-size: 12px;
+      color: var(--cyan);
+      margin-left: 6px;
+    }
+
+    .upg-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .upg-buy-btn {
+      min-width: 82px;
+      min-height: 40px;
+      border-radius: 6px;
+      border: 1px solid var(--amber);
+      background: rgba(251, 191, 36, 0.18);
+      color: var(--amber);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .upg-buy-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .upg-note {
+      font-size: 12px;
+      color: var(--emerald);
+      text-align: center;
+    }
+
+    /* Compact Landscape Phone / Narrow Viewport Adjustments */
+    @media (max-height: 500px), (max-width: 860px) {
+      #hud-root {
+        padding: 6px 8px;
+      }
+      .blueprint-panel {
+        width: 256px;
+        padding: 7px 9px;
+        gap: 4px;
+        max-height: calc(100dvh - 54px);
+      }
+      #contract-brief {
+        display: none;
+      }
+      #formula-panel {
+        padding: 5px 7px;
+        gap: 2px;
+      }
+      .formula-row, .f-val, .formula-status {
+        font-size: 11px;
+      }
+      #controls-body {
+        gap: 4px;
+      }
+      .dim-row {
+        gap: 2px;
+      }
+      .dim-hdr {
+        font-size: 11px;
+      }
+      .step-btn {
+        width: 32px;
+        height: 30px;
+        font-size: 15px;
+      }
+      #btn-load-cargo {
+        min-height: 36px;
+        font-size: 14px;
+      }
+      .hud-btn, #contract-select, #target-badge, .credits-pill {
+        min-height: 34px;
+        padding: 4px 9px;
+        font-size: 12px;
+      }
+      #control-hint {
+        display: none;
+      }
+      #feedback-banner {
+        top: 46px;
+        padding: 6px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Title Screen Overlay -->
+    <div id="title-overlay">
+      <div class="title-card">
+        <div class="title-kicker">Naval Blueprint Simulation · Grade 5 Volume</div>
+        <h1 class="title-main">VOXEL HULL ARCHITECTS</h1>
+        <p class="title-sub">
+          Extrude rectangular prisms (V = L × W × H) and decompose composite L-shaped cargo hulls to fulfill shipyard contracts.
+        </p>
+      </div>
+      <div class="title-cta-wrap">
+        <button id="btn-start" type="button" disabled data-gate="loading">PREPARING SHIPYARD...</button>
+      </div>
+    </div>
+
+    <!-- Gameplay HUD -->
+    <div id="hud-root" class="hidden">
+      <div class="top-bar">
+        <div class="top-left">
+          <select id="contract-select" aria-label="Select contract"></select>
+          <div id="target-badge" class="plate mono">TARGET: 12 u³</div>
+        </div>
+        <div class="top-right">
+          <div class="credits-pill plate mono"><span id="credits-value">0 CR</span></div>
+          <button id="btn-upgrades" type="button" class="hud-btn">
+            UPGRADES
+            <span id="upgrades-badge" class="badge-dot hidden"></span>
+          </button>
+          <button id="btn-reset-view" type="button" class="hud-btn">RESET VIEW</button>
+          <button id="btn-mute" type="button" class="hud-btn">AUDIO: ON</button>
+        </div>
+      </div>
+
+      <div id="feedback-banner" class="hidden">
+        <div id="feedback-title"></div>
+        <div id="feedback-detail"></div>
+      </div>
+
+      <div class="mid-row">
+        <aside class="blueprint-panel plate">
+          <div id="contract-brief"></div>
+          <div id="constraint-tag" class="mono hidden"></div>
+          <div id="formula-panel"></div>
+          <div id="controls-body"></div>
+          <button id="btn-load-cargo" type="button">LOAD CARGO</button>
+        </aside>
+      </div>
+
+      <div id="control-hint"></div>
+    </div>
+
+    <!-- Contract Complete Modal -->
+    <div id="complete-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <h2 class="modal-title" style="text-align:center;color:var(--emerald);">CONTRACT COMPLETE</h2>
+        <div id="complete-stars" class="stars-big">★★★</div>
+        <div id="complete-summary" style="text-align:center;font-size:14px;color:var(--text);"></div>
+        <div id="complete-reward" class="reward-pill mono">+120 CR EARNED</div>
+        <button id="btn-next-contract" type="button" style="min-height:46px;border-radius:8px;border:1.5px solid var(--cyan);background:#0284c7;color:#fff;font-family:'Chakra Petch',sans-serif;font-size:16px;font-weight:700;cursor:pointer;">
+          NEXT CONTRACT →
+        </button>
+      </div>
+    </div>
+
+    <!-- Shipyard Upgrades Modal -->
+    <div id="upgrades-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-hdr">
+          <h2 class="modal-title">SHIPYARD UPGRADES</h2>
+          <button id="btn-upgrades-close" type="button" class="hud-btn">CLOSE</button>
+        </div>
+        <div id="upgrades-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Quadrant Treasure Fleet</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --desk-dark: #16242b;
+      --desk-panel: rgba(20, 34, 42, 0.92);
+      --parchment: #f4e8cd;
+      --parchment-dim: #dfd0ae;
+      --ink: #2b1d12;
+      --brass: #d4a64a;
+      --brass-bright: #f2cf78;
+      --brass-dark: #8c6522;
+      --x-amber: #e69d2c;
+      --y-teal: #2ea89c;
+      --danger: #d9534f;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--desk-dark);
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--parchment);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport diegetic UI overlay */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Brass Plate Styling */
+    .brass-plate {
+      background: var(--desk-panel);
+      border: 2px solid var(--brass);
+      box-shadow:
+        0 4px 16px rgba(0, 0, 0, 0.5),
+        inset 0 0 0 1px rgba(242, 207, 120, 0.22);
+      border-radius: 10px;
+    }
+
+    .parchment-card {
+      background: linear-gradient(180deg, #f8eed8 0%, #ead8b3 100%);
+      color: var(--ink);
+      border: 2px solid var(--brass-dark);
+      box-shadow: inset 0 1px 6px rgba(130, 92, 36, 0.25);
+      border-radius: 8px;
+    }
+
+    /* TOP HUD BAR */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-left: 52px; /* Leave room for top-left host Play menu on phones */
+      min-height: 44px;
+      flex-shrink: 0;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .hud-pill .mono {
+      font-family: 'SpaceMono', monospace;
+      color: var(--brass-bright);
+    }
+
+    .hull-hearts {
+      display: inline-flex;
+      gap: 3px;
+      font-size: 15px;
+      line-height: 1;
+    }
+
+    .heart-full { color: #e2574c; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
+    .heart-empty { color: rgba(244, 232, 205, 0.22); }
+
+    .icon-btn {
+      min-width: 40px;
+      min-height: 36px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 2px solid var(--brass);
+      background: var(--desk-panel);
+      color: var(--brass-bright);
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover { background: #223845; }
+    .icon-btn:active { transform: scale(0.95); }
+
+    /* MAIN WORKSPACE AREA (Grid on left, Brass Dispatch Desk on right) */
+    #hud-body {
+      flex: 1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: stretch;
+      min-height: 0;
+      margin-top: 8px;
+      position: relative;
+    }
+
+    /* NAVIGATOR FEEDBACK LOG (inside Brass Desk, never overlaps grid) */
+    #toast-banner {
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.32;
+      border-radius: 7px;
+      border: 1.5px solid rgba(212, 166, 74, 0.5);
+      background: rgba(10, 18, 24, 0.72);
+      color: var(--parchment);
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    #toast-banner.danger {
+      border-color: #e8685a;
+      background: rgba(74, 22, 19, 0.92);
+      color: #ffece9;
+    }
+
+    #toast-banner.success {
+      border-color: #4bd1b7;
+      background: rgba(14, 52, 48, 0.92);
+      color: #e9fff9;
+    }
+
+    /* RIGHT BRASS DISPATCH DESK */
+    #dispatch-desk {
+      width: 284px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 11px;
+      overflow-y: auto;
+      max-height: 100%;
+    }
+
+    .desk-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px solid rgba(212, 166, 74, 0.35);
+      padding-bottom: 6px;
+    }
+
+    .desk-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--brass-bright);
+      margin: 0;
+      line-height: 1.15;
+    }
+
+    .mode-badge {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(212, 166, 74, 0.2);
+      border: 1px solid var(--brass);
+      color: var(--brass-bright);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .dispatch-card {
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dispatch-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #6b4b24;
+    }
+
+    .dispatch-target {
+      font-family: 'SpaceMono', monospace;
+      font-size: 24px;
+      font-weight: 700;
+      color: #1c2c34;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .coord-x { color: #b8670a; }
+    .coord-y { color: #16786f; }
+
+    .rule-box {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      background: rgba(43, 29, 18, 0.08);
+      padding: 6px 8px;
+      border-radius: 5px;
+      border-left: 3px solid var(--brass-dark);
+      color: #2b1d12;
+    }
+
+    .points-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .pt-chip {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(43, 29, 18, 0.1);
+      color: #5c4228;
+      border: 1px solid rgba(43, 29, 18, 0.2);
+    }
+
+    .pt-chip.done {
+      background: #1d6f67;
+      color: #f4e8cd;
+      border-color: #14504a;
+    }
+
+    .pt-chip.active {
+      background: #d4a64a;
+      color: #1a1209;
+      border-color: #8c6522;
+      font-weight: 700;
+    }
+
+    /* LIVE COURSE READOUT */
+    .course-readout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      background: rgba(10, 18, 23, 0.65);
+      border-radius: 7px;
+      border: 1px solid rgba(212, 166, 74, 0.35);
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+    }
+
+    .axis-pills {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pill-x {
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(230, 157, 44, 0.2);
+      border: 1px solid var(--x-amber);
+      color: #ffd080;
+    }
+
+    .pill-y {
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(46, 168, 156, 0.2);
+      border: 1px solid var(--y-teal);
+      color: #86f0e4;
+    }
+
+    /* PRIMARY ACTION BUTTON */
+    .brass-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 2px solid var(--brass-bright);
+      background: linear-gradient(180deg, #d8aa4d 0%, #9e7122 100%);
+      color: #171006;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .brass-btn:hover { filter: brightness(1.08); }
+    .brass-btn:active { transform: scale(0.97); }
+    .brass-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .control-hint {
+      font-size: 12px;
+      color: var(--parchment-dim);
+      text-align: center;
+      line-height: 1.25;
+      opacity: 0.9;
+    }
+
+    /* UPGRADE TOOLS SECTION */
+    .upgrades-section {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px solid rgba(212, 166, 74, 0.3);
+    }
+
+    .upgrades-heading {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--brass);
+    }
+
+    .upgrade-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .upgrade-btn {
+      min-height: 44px;
+      padding: 5px 4px;
+      border-radius: 7px;
+      border: 1px solid rgba(212, 166, 74, 0.45);
+      background: rgba(14, 24, 30, 0.85);
+      color: var(--parchment);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      text-align: center;
+      transition: border-color 0.15s ease, transform 0.1s ease, background 0.15s ease;
+    }
+
+    .upgrade-btn.affordable {
+      border-color: var(--brass-bright);
+      background: rgba(58, 46, 18, 0.72);
+      box-shadow: 0 0 8px rgba(242, 207, 120, 0.25);
+    }
+
+    .upgrade-btn:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .upgrade-btn:not(:disabled):active { transform: scale(0.95); }
+
+    .upg-name {
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .upg-meta {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--brass-bright);
+    }
+
+    /* MODALS & TITLE OVERLAY */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(12, 22, 28, 0.62);
+      backdrop-filter: blur(3px);
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(460px, 94vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      padding: 22px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title-emblem {
+      width: 78px;
+      height: 78px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+      animation: slowSpin 28s linear infinite;
+    }
+
+    @keyframes slowSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: clamp(26px, 4vw, 38px);
+      font-weight: 700;
+      color: var(--brass-bright);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+      line-height: 1.1;
+    }
+
+    .modal-subtitle {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.4;
+      color: var(--parchment);
+      max-width: 390px;
+    }
+
+    .axis-legend {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+
+    .stat-box {
+      padding: 8px;
+      border-radius: 7px;
+      background: rgba(10, 18, 24, 0.65);
+      border: 1px solid rgba(212, 166, 74, 0.35);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--parchment-dim);
+      text-transform: uppercase;
+    }
+
+    .stat-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 18px;
+      color: var(--brass-bright);
+      margin-top: 2px;
+    }
+
+    /* COMPACT RESPONSIVE ADJUSTMENTS (editor pane & mobile landscape 844x390) */
+    @media (max-width: 900px), (max-height: 480px) {
+      #ui-root {
+        padding: calc(6px + var(--safe-top)) calc(8px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(8px + var(--safe-left));
+      }
+      #top-hud {
+        min-height: 36px;
+        gap: 6px;
+      }
+      .hud-pill {
+        padding: 3px 8px;
+        font-size: 12px;
+      }
+      #dispatch-desk {
+        width: 232px;
+        padding: 8px;
+        gap: 6px;
+      }
+      .desk-title { font-size: 14px; }
+      .dispatch-target { font-size: 19px; }
+      .rule-box { font-size: 11px; padding: 4px 6px; }
+      .course-readout { font-size: 11px; padding: 5px 7px; }
+      .brass-btn { min-height: 40px; font-size: 14px; padding: 6px 10px; }
+      .control-hint { display: none; }
+      #toast-banner {
+        font-size: 11px;
+        padding: 5px 7px;
+        min-height: 36px;
+      }
+      .modal-card {
+        padding: 14px 18px;
+        gap: 8px;
+      }
+      .title-emblem { width: 52px; height: 52px; }
+      .modal-subtitle { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <header id="top-hud" class="hidden">
+      <div class="hud-group">
+        <div class="brass-plate hud-pill">
+          <span id="hud-voyage">Voyage 1/6</span>
+        </div>
+        <div class="brass-plate hud-pill" aria-label="Hull Integrity">
+          <span>Hull</span>
+          <span id="hud-hearts" class="hull-hearts"></span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="brass-plate hud-pill">
+          <span>Salvage</span>
+          <span id="hud-salvage" class="mono">0</span>
+        </div>
+        <div class="brass-plate hud-pill">
+          <span>Score</span>
+          <span id="hud-score" class="mono">0</span>
+        </div>
+        <button id="btn-mute" class="icon-btn interactive" type="button" title="Toggle Sound (M)">SFX ON</button>
+      </div>
+    </header>
+
+    <!-- Main HUD Body -->
+    <div id="hud-body" class="hidden">
+      <aside id="dispatch-desk" class="brass-plate interactive">
+        <div class="desk-header">
+          <h2 id="desk-voyage-name" class="desk-title">Coral Triangle</h2>
+          <span id="desk-mode-badge" class="mode-badge">Ordered Pair</span>
+        </div>
+
+        <div class="parchment-card dispatch-card">
+          <div id="dispatch-label" class="dispatch-label">Plot Coordinate (X, Y)</div>
+          <div id="dispatch-target" class="dispatch-target">
+            <span>(<span class="coord-x">2</span>, <span class="coord-y">3</span>)</span>
+          </div>
+          <div id="dispatch-rule" class="rule-box hidden"></div>
+          <div id="dispatch-points" class="points-strip"></div>
+        </div>
+
+        <div class="course-readout">
+          <span>Cursor</span>
+          <div class="axis-pills">
+            <span id="readout-x" class="pill-x">X: 0</span>
+            <span id="readout-y" class="pill-y">Y: 0</span>
+          </div>
+        </div>
+
+        <button id="btn-drop-buoy" class="brass-btn" type="button">Drop Sonar Buoy</button>
+        <div id="control-hint" class="control-hint">Click grid or use Arrows/WASD · Space to Drop</div>
+
+        <div id="toast-banner" role="status" aria-live="polite">Sail East along X first, then North along Y.</div>
+
+        <div class="upgrades-section">
+          <div class="upgrades-heading">Charting Tools</div>
+          <div class="upgrade-row">
+            <button id="upg-spyglass" class="upgrade-btn" type="button" title="Project full X/Y guide lines &amp; clear squalls">
+              <span class="upg-name">Spyglass</span>
+              <span id="upg-spyglass-meta" class="upg-meta">Lv0 · 50g</span>
+            </button>
+            <button id="upg-hull" class="upgrade-btn" type="button" title="Repair +1 Hull &amp; raise max Hull Integrity">
+              <span class="upg-name">Hull</span>
+              <span id="upg-hull-meta" class="upg-meta">Lv0 · 60g</span>
+            </button>
+            <button id="upg-sails" class="upgrade-btn" type="button" title="Faster sailing &amp; +10 bonus salvage per buoy">
+              <span class="upg-name">Sails</span>
+              <span id="upg-sails-meta" class="upg-meta">Lv0 · 50g</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Title Overlay (sits over live animated chart) -->
+  <div id="title-overlay" class="modal-backdrop">
+    <div class="brass-plate modal-card">
+      <img src="assets/sprites/compass_rose.png" alt="Brass Compass Rose" class="title-emblem">
+      <h1 class="modal-title">Quadrant Treasure Fleet</h1>
+      <p class="modal-subtitle">
+        Chart hidden coral reefs and sunken relics across the Quadrant-I sea grid.
+        Follow ordered-pair dispatches and two-rule coordinate sequences!
+      </p>
+      <div class="axis-legend">
+        <span class="pill-x">1st: Sail East (X)</span>
+        <span class="pill-y">2nd: Sail North (Y)</span>
+      </div>
+      <button id="btn-start" class="brass-btn" type="button" disabled>Loading Charts...</button>
+    </div>
+  </div>
+
+  <!-- Voyage Complete Modal -->
+  <div id="voyage-modal" class="modal-backdrop hidden">
+    <div class="brass-plate modal-card">
+      <h2 id="voyage-modal-title" class="modal-title">Island Charted!</h2>
+      <p id="voyage-modal-desc" class="modal-subtitle">
+        You connected the coordinates to reveal the Coral Triangle Reef!
+      </p>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Island Bonus</div>
+          <div id="vm-bonus" class="stat-val">+60g</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Salvage</div>
+          <div id="vm-salvage" class="stat-val">120g</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Score</div>
+          <div id="vm-score" class="stat-val">240</div>
+        </div>
+      </div>
+      <button id="btn-next-voyage" class="brass-btn" type="button">Sail Next Voyage</button>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameover-modal" class="modal-backdrop hidden">
+    <div class="brass-plate modal-card">
+      <h2 class="modal-title">Schooner Stranded</h2>
+      <p class="modal-subtitle">
+        Too many rocky shoals damaged the hull! Remember to sail East along the X-axis first, then North along the Y-axis.
+      </p>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Score</div>
+          <div id="go-score" class="stat-val">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Islands</div>
+          <div id="go-islands" class="stat-val">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Accuracy</div>
+          <div id="go-accuracy" class="stat-val">0%</div>
+        </div>
+      </div>
+      <button id="btn-restart" class="brass-btn" type="button">Chart Again</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+{
+  "anims": [
+    {
+      "key": "courier_interact",
+      "type": "frame",
+      "frameRate": 24,
+      "repeat": 0,
+      "frames": [
+        {
+          "key": "courier_interact__f000",
+          "frame": "__BASE"
+        },
+        {
+          "key": "courier_interact__f001",
+          "frame": "__BASE"
+        },
+        {
+          "key": "courier_interact__f002",
+          "frame": "__BASE"
+        },
+        {
+          "key": "courier_interact__f003",
+          "frame": "__BASE"
+        },
+        {
+          "key": "courier_interact__f004",
+          "frame": "__BASE"
+        },
+        {
+          "key": "courier_interact__f005",
+          "frame": "__BASE"
+        },
+        {
+          "key": "courier_interact__f006",
+          "frame": "__BASE"
+        },
+        {
+          "key": "courier_interact__f007",
+          "frame": "__BASE"
+        },
+        {
+          "key": "courier_interact__f008",
+          "frame": "__BASE"
+        },
+        {
+          "key": "courier_interact__f009",
+          "frame": "__BASE"
+        },
+        {
+          "key": "courier_interact__f010",
+          "frame": "__BASE"
+        }
+      ]
+    }
+  ],
+  "textureSize": [
+    64,
+    128
+  ],
+  "contentBox": [
+    11,
+    36,
+    53,
+    126
+  ],
+  "origin": [
+    0.5,
+    0.9844
+  ]
+}

@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Trail Ration Slicer</title>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --wood-dark: #3b2213;
+      --wood-mid: #6b3e22;
+      --wood-light: #a66a38;
+      --cream: #fdf4e1;
+      --cream-warm: #f5e2bc;
+      --kraft: #d6a972;
+      --pine: #2d5a3c;
+      --pine-bright: #3c7a50;
+      --berry: #b83b3b;
+      --amber: #e69524;
+      --amber-bright: #f7b733;
+      --ink: #2c190d;
+      --shadow: 0 4px 12px rgba(28, 14, 6, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2b180c;
+      font-family: 'VarelaRound', system-ui, sans-serif;
+      color: var(--ink);
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-root canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport UI overlay */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .pointer-auto {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: start;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-pill-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .wood-badge {
+      background: linear-gradient(180deg, #5b331b 0%, #3d2111 100%);
+      color: var(--cream);
+      border: 2px solid #c98f52;
+      border-radius: 12px;
+      padding: 6px 12px;
+      box-shadow: var(--shadow);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .wood-badge strong {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 17px;
+      color: var(--amber-bright);
+      letter-spacing: 0.4px;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      background: linear-gradient(180deg, #6e3f22 0%, #482714 100%);
+      color: var(--cream);
+      border: 2px solid #d49b5c;
+      border-radius: 12px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 12px;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+
+    .icon-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.danger {
+      background: linear-gradient(180deg, #9d3a2f 0%, #6e241c 100%);
+      border-color: #e89d8b;
+    }
+
+    /* Order Ticket (Center Top) */
+    #order-ticket {
+      justify-self: center;
+      max-width: 560px;
+      width: 100%;
+      background: linear-gradient(180deg, #fffaf0 0%, #f4e2bf 100%);
+      border: 3px solid #6b3e22;
+      border-radius: 14px;
+      padding: 8px 16px 10px;
+      box-shadow: 0 6px 16px rgba(24, 12, 4, 0.45);
+      position: relative;
+      text-align: center;
+    }
+
+    #order-ticket::before {
+      content: '';
+      position: absolute;
+      top: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffe08a, #b87c24);
+      border: 2px solid #4a2a12;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    }
+
+    .ticket-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 3px;
+      flex-wrap: wrap;
+    }
+
+    .ticket-tag {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--pine);
+      background: #dcecd9;
+      border: 1.5px solid #2d5a3c;
+      border-radius: 999px;
+      padding: 2px 9px;
+    }
+
+    .ticket-eq {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 16px;
+      color: #8c3d15;
+      background: #fae4b8;
+      border: 1.5px solid #c67c2c;
+      border-radius: 8px;
+      padding: 1px 8px;
+    }
+
+    #ticket-prompt {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.25;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    /* Feedback Banner */
+    #feedback-banner {
+      position: fixed;
+      top: 108px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(540px, 90vw);
+      padding: 9px 18px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: var(--shadow);
+      z-index: 25;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #feedback-banner.info {
+      background: #fdf4e1;
+      color: var(--ink);
+      border: 2.5px solid var(--pine);
+    }
+
+    #feedback-banner.warn {
+      background: #fff2e6;
+      color: #7c2017;
+      border: 2.5px solid #c94635;
+    }
+
+    #feedback-banner.success {
+      background: #e3f5e4;
+      color: #1c4a2a;
+      border: 2.5px solid #2f7a44;
+    }
+
+    /* Bottom Action Dock */
+    #bottom-dock {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .mode-panel {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      background: rgba(45, 25, 13, 0.88);
+      border: 2.5px solid #c98f52;
+      border-radius: 16px;
+      padding: 10px 14px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      max-width: min(740px, 96vw);
+    }
+
+    .mode-prompt-label {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 16px;
+      color: var(--amber-bright);
+      letter-spacing: 0.4px;
+      text-align: center;
+    }
+
+    .mode-buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .action-btn {
+      pointer-events: auto;
+      border: 2.5px solid #3a1f0e;
+      border-radius: 14px;
+      padding: 10px 16px;
+      min-height: 48px;
+      cursor: pointer;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 4px 0 rgba(36, 18, 8, 0.7), var(--shadow);
+      transition: transform 0.1s ease, filter 0.12s ease;
+      font-family: 'VarelaRound', sans-serif;
+    }
+
+    .action-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .action-btn:active {
+      transform: translateY(2px);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      filter: grayscale(0.35);
+    }
+
+    .action-btn .btn-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 17px;
+      letter-spacing: 0.3px;
+      line-height: 1.1;
+    }
+
+    .action-btn .btn-sub {
+      font-size: 12px;
+      opacity: 0.92;
+      line-height: 1.15;
+    }
+
+    .btn-amber {
+      background: linear-gradient(180deg, #f8be44 0%, #d9861c 100%);
+      color: #2c1506;
+      border-color: #6b380b;
+    }
+
+    .btn-pine {
+      background: linear-gradient(180deg, #4a9260 0%, #2b5e3b 100%);
+      color: #fdf8ec;
+      border-color: #193b24;
+    }
+
+    .btn-cream {
+      background: linear-gradient(180deg, #fff8e8 0%, #e8cfa0 100%);
+      color: #361d0d;
+      border-color: #7c4b22;
+    }
+
+    .btn-pulse {
+      animation: pulseGlow 1.3s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 4px 0 rgba(25, 59, 36, 0.8), 0 0 0 0 rgba(247, 183, 51, 0.7); }
+      50% { box-shadow: 0 4px 0 rgba(25, 59, 36, 0.8), 0 0 0 10px rgba(247, 183, 51, 0); }
+    }
+
+    .work-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(45, 25, 13, 0.86);
+      border: 2px solid #c98f52;
+      border-radius: 14px;
+      padding: 8px 14px;
+      box-shadow: var(--shadow);
+      max-width: 96vw;
+    }
+
+    .work-hint {
+      color: var(--cream);
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      padding: 0 4px;
+    }
+
+    /* Fullscreen Modal Backdrops (Title, Stamp Result, Shift Summary) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(24, 12, 5, 0.48);
+      pointer-events: auto;
+    }
+
+    .signboard-card {
+      background: linear-gradient(180deg, #fdf3de 0%, #ecd2a4 100%);
+      border: 4px solid #593017;
+      border-radius: 22px;
+      padding: 20px 26px;
+      max-width: min(560px, 94vw);
+      width: 100%;
+      box-shadow: 0 14px 36px rgba(15, 7, 2, 0.65), inset 0 0 0 3px rgba(255, 248, 232, 0.65);
+      text-align: center;
+      position: relative;
+    }
+
+    .title-heading {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(32px, 5vw, 48px);
+      color: #4a230e;
+      margin: 0 0 6px;
+      text-shadow: 0 2px 0 rgba(255, 244, 214, 0.9);
+      line-height: 1.05;
+    }
+
+    .subtitle-copy {
+      font-size: 16px;
+      color: #5c3317;
+      margin: 0 0 14px;
+      line-height: 1.35;
+    }
+
+    .steps-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 0 0 16px;
+    }
+
+    .step-chip {
+      background: rgba(255, 250, 238, 0.86);
+      border: 2px solid #b57d44;
+      border-radius: 12px;
+      padding: 8px 6px;
+      font-size: 13px;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .step-chip strong {
+      display: block;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 15px;
+      color: var(--pine);
+      margin-bottom: 2px;
+    }
+
+    .start-cta {
+      min-width: 210px;
+      min-height: 52px;
+      padding: 12px 26px;
+      font-size: 22px;
+    }
+
+    .start-cta .btn-title {
+      font-size: 22px;
+    }
+
+    .best-line {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #6b3e22;
+      font-weight: 700;
+    }
+
+    /* Order Complete Stamp Card */
+    .stamp-badge {
+      display: inline-block;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 28px;
+      letter-spacing: 2px;
+      color: #1f6934;
+      border: 4px solid #1f6934;
+      border-radius: 12px;
+      padding: 4px 18px;
+      transform: rotate(-4deg);
+      margin-bottom: 10px;
+      background: rgba(227, 245, 228, 0.85);
+    }
+
+    .eq-celebration {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(24px, 4vw, 34px);
+      color: #5b290f;
+      background: #fff9ec;
+      border: 2.5px solid #c98636;
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin: 8px 0 12px;
+    }
+
+    .result-sub {
+      font-size: 15px;
+      color: #4f2c15;
+      margin: 0 0 14px;
+      line-height: 1.35;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+
+    .stat-box {
+      background: #fff8e8;
+      border: 2px solid #b57d44;
+      border-radius: 12px;
+      padding: 8px 6px;
+    }
+
+    .stat-box span {
+      display: block;
+      font-size: 12px;
+      color: #6b3e22;
+    }
+
+    .stat-box strong {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 24px;
+      color: var(--pine);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* Compact / Mobile Landscape Adjustments (e.g. 844x390 or ~820px wide) */
+    @media (max-height: 500px), (max-width: 860px) {
+      #ui-layer {
+        padding: 6px 10px;
+      }
+      .wood-badge {
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+      .wood-badge strong {
+        font-size: 14px;
+      }
+      .icon-btn {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 4px 9px;
+        font-size: 13px;
+      }
+      #order-ticket {
+        padding: 5px 12px 6px;
+        max-width: 440px;
+      }
+      #ticket-prompt {
+        font-size: 14px;
+      }
+      .ticket-tag, .ticket-eq {
+        font-size: 12px;
+      }
+      #feedback-banner {
+        top: 76px;
+        font-size: 13px;
+        padding: 6px 12px;
+      }
+      .mode-panel {
+        padding: 6px 10px;
+        gap: 5px;
+      }
+      .mode-prompt-label {
+        font-size: 14px;
+      }
+      .action-btn {
+        padding: 6px 12px;
+        min-height: 44px;
+      }
+      .action-btn .btn-title {
+        font-size: 14px;
+      }
+      .action-btn .btn-sub {
+        font-size: 11px;
+      }
+      .work-bar {
+        padding: 5px 10px;
+        gap: 6px;
+      }
+      .work-hint {
+        font-size: 13px;
+      }
+      .signboard-card {
+        padding: 12px 18px;
+      }
+      .title-heading {
+        font-size: 28px;
+      }
+      .subtitle-copy {
+        font-size: 14px;
+        margin-bottom: 10px;
+      }
+      .steps-strip {
+        margin-bottom: 10px;
+      }
+      .step-chip {
+        padding: 5px 4px;
+        font-size: 12px;
+      }
+      .start-cta {
+        min-height: 44px;
+        padding: 8px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <div id="ui-layer">
+    <!-- Top HUD -->
+    <div id="top-hud" class="hidden">
+      <div class="hud-pill-group">
+        <div class="wood-badge">Order <strong id="hud-order">1 / 10</strong></div>
+        <div class="wood-badge">Score <strong id="hud-score">0</strong></div>
+        <div class="wood-badge">Streak <strong id="hud-streak">0</strong></div>
+      </div>
+
+      <div id="order-ticket" class="pointer-auto">
+        <div class="ticket-header">
+          <span id="ticket-crew" class="ticket-tag">Pine Ridge Patrol</span>
+          <span id="ticket-eq" class="ticket-eq">Step 1: Pick Mode</span>
+        </div>
+        <p id="ticket-prompt">Pack 2 whole loaves into 1/2-loaf hiking portions.</p>
+      </div>
+
+      <div class="hud-pill-group">
+        <button id="btn-reset-cuts" class="icon-btn danger hidden" type="button" title="Reset Cuts (R)">Reset Cuts</button>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound (M)">Sound On</button>
+      </div>
+    </div>
+
+    <!-- Floating Feedback Banner -->
+    <div id="feedback-banner" class="hidden info"></div>
+
+    <!-- Bottom Dock -->
+    <div id="bottom-dock" class="hidden">
+      <!-- Step 1: Choose Operation Mode -->
+      <div id="mode-panel" class="mode-panel hidden">
+        <div class="mode-prompt-label">Step 1: How should we divide this order?</div>
+        <div class="mode-buttons">
+          <button id="btn-mode-whole" class="action-btn btn-amber" type="button">
+            <span class="btn-title">Slice Wholes into Pieces</span>
+            <span class="btn-sub">Whole ÷ Unit Fraction → More pieces</span>
+          </button>
+          <button id="btn-mode-unit" class="action-btn btn-pine" type="button">
+            <span class="btn-title">Subdivide Fraction for Hikers</span>
+            <span class="btn-sub">Unit Fraction ÷ Whole → Smaller share</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2: Slicing Controls -->
+      <div id="slice-bar" class="work-bar hidden">
+        <span id="slice-hint" class="work-hint">Swipe or tap each loaf to slice it into equal parts.</span>
+        <button id="btn-cut-all" class="action-btn btn-amber" type="button">
+          <span class="btn-title">+1 Cut</span>
+        </button>
+        <button id="btn-to-pack" class="action-btn btn-pine" type="button" disabled>
+          <span class="btn-title">Box Portions →</span>
+        </button>
+      </div>
+
+      <!-- Step 3: Packing Controls -->
+      <div id="pack-bar" class="work-bar hidden">
+        <span id="pack-hint" class="work-hint">Drag or tap each sliced piece into the kraft ration pouches!</span>
+        <button id="btn-pack-next" class="action-btn btn-amber" type="button">
+          <span class="btn-title">Pack Piece</span>
+        </button>
+        <button id="btn-validate" class="action-btn btn-pine hidden" type="button">
+          <span class="btn-title">Validate Pack ✓</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-modal" class="modal-overlay">
+    <div class="signboard-card">
+      <h1 class="title-heading">Trail Ration Slicer</h1>
+      <p class="subtitle-copy">Welcome to the camp bakery, Chef! Slice energy loaves and pack exact trail rations using Grade 5 fraction division.</p>
+      <div class="steps-strip">
+        <div class="step-chip">
+          <strong>1. Pick Mode</strong>
+          Whole ÷ Fraction or Fraction ÷ Whole
+        </div>
+        <div class="step-chip">
+          <strong>2. Slice Loaf</strong>
+          Cut visual bars on the wooden board
+        </div>
+        <div class="step-chip">
+          <strong>3. Pack Pouches</strong>
+          Box portions &amp; check the math!
+        </div>
+      </div>
+      <button id="btn-start" class="action-btn btn-pine start-cta btn-pulse" type="button" disabled>
+        <span class="btn-title">Loading Kitchen...</span>
+      </button>
+      <div id="title-best" class="best-line hidden"></div>
+    </div>
+  </div>
+
+  <!-- Order Complete Stamp Modal -->
+  <div id="complete-modal" class="modal-overlay hidden">
+    <div class="signboard-card">
+      <div class="stamp-badge">PACKED!</div>
+      <div id="complete-eq" class="eq-celebration">3 ÷ 1/4 = 12 portions!</div>
+      <p id="complete-note" class="result-sub">Every hiker gets an exact ration pouch.</p>
+      <div class="btn-row">
+        <button id="btn-next-order" class="action-btn btn-pine start-cta" type="button">
+          <span class="btn-title">Next Order →</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shift Complete Summary Modal -->
+  <div id="summary-modal" class="modal-overlay hidden">
+    <div class="signboard-card">
+      <div class="stamp-badge">SHIFT COMPLETE!</div>
+      <h2 class="title-heading" style="font-size: 32px;">Trail Bakery Master</h2>
+      <p class="subtitle-copy">All 10 trail-outfitter ration orders packed to perfection!</p>
+      <div class="summary-stats">
+        <div class="stat-box"><span>Score</span><strong id="sum-score">0</strong></div>
+        <div class="stat-box"><span>Best Streak</span><strong id="sum-streak">0</strong></div>
+        <div class="stat-box"><span>High Score</span><strong id="sum-high">0</strong></div>
+      </div>
+      <div class="btn-row">
+        <button id="btn-endless" class="action-btn btn-amber" type="button">
+          <span class="btn-title">Endless Shift →</span>
+        </button>
+        <button id="btn-new-shift" class="action-btn btn-pine" type="button">
+          <span class="btn-title">New Shift</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

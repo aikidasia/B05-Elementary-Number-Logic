@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Venn Gallery Architect</title>
+  <style>
+    @font-face {
+      font-family: 'SpectralMuseum';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaGallery';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-marble: #f5f1ea;
+      --ink-dark: #1f242c;
+      --ink-muted: #555e6b;
+      --brass: #b88a3b;
+      --brass-light: #e4c785;
+      --panel-bg: rgba(252, 249, 243, 0.94);
+      --panel-border: rgba(184, 138, 59, 0.38);
+      --accent-teal: #2b7a78;
+      --accent-coral: #c84b31;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-marble);
+      color: var(--ink-dark);
+      font-family: 'VarelaGallery', system-ui, -apple-system, sans-serif;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      cursor: default;
+    }
+
+    /* HUD Overlay */
+    #hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(8px + var(--safe-top)) calc(14px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    }
+
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      min-height: 46px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      flex-wrap: nowrap;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      box-shadow: 0 3px 12px rgba(28, 25, 20, 0.09);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      line-height: 1.2;
+      color: var(--ink-dark);
+      backdrop-filter: blur(6px);
+      white-space: nowrap;
+    }
+
+    .hud-title-badge {
+      font-family: 'SpectralMuseum', Georgia, serif;
+      font-size: 16px;
+      letter-spacing: 0.01em;
+    }
+
+    .hud-wing-sub {
+      color: var(--ink-muted);
+      font-size: 13px;
+    }
+
+    .light-meter-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .light-meter-bar {
+      width: 68px;
+      height: 8px;
+      background: rgba(31, 36, 44, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .light-meter-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #d9822b, #e8bd55);
+      transition: width 0.28s ease, background 0.28s ease;
+    }
+
+    .light-meter-fill.low {
+      background: linear-gradient(90deg, #c84b31, #e07a5f);
+    }
+
+    .hud-btn {
+      appearance: none;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 999px;
+      color: var(--ink-dark);
+      font-family: 'VarelaGallery', system-ui, sans-serif;
+      font-size: 13px;
+      padding: 8px 13px;
+      min-height: 40px;
+      min-width: 40px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 10px rgba(28, 25, 20, 0.08);
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .hud-btn:hover {
+      background: #fffdf8;
+      border-color: var(--brass);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    .hud-btn.accent {
+      background: linear-gradient(180deg, #c99a45, #a97c2f);
+      color: #fffdf8;
+      border-color: #8f6520;
+    }
+
+    .hud-btn.accent:hover {
+      background: linear-gradient(180deg, #d4a652, #b88835);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Fullscreen Overlays (Title, Win, Lose, Levels) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at 50% 42%, rgba(245, 241, 234, 0.55), rgba(22, 26, 33, 0.58));
+      backdrop-filter: blur(3px);
+      pointer-events: auto;
+    }
+
+    .museum-card {
+      background: linear-gradient(180deg, #fdfbf7 0%, #f4efe5 100%);
+      border: 2px solid rgba(184, 138, 59, 0.52);
+      border-radius: 20px;
+      box-shadow: 0 22px 60px rgba(18, 20, 26, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      padding: 26px 30px;
+      max-width: 520px;
+      width: 100%;
+      text-align: center;
+      color: var(--ink-dark);
+      position: relative;
+    }
+
+    .museum-eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--brass);
+      margin-bottom: 6px;
+    }
+
+    .museum-card h1 {
+      font-family: 'SpectralMuseum', Georgia, serif;
+      font-size: clamp(28px, 4.5vw, 40px);
+      line-height: 1.12;
+      margin: 0 0 10px 0;
+      color: #1c222b;
+    }
+
+    .museum-card h2 {
+      font-family: 'SpectralMuseum', Georgia, serif;
+      font-size: clamp(24px, 3.6vw, 32px);
+      line-height: 1.15;
+      margin: 0 0 8px 0;
+      color: #1c222b;
+    }
+
+    .museum-card p {
+      font-size: 15px;
+      line-height: 1.48;
+      color: var(--ink-muted);
+      margin: 0 0 18px 0;
+    }
+
+    .rule-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .rule-chip {
+      background: rgba(43, 122, 120, 0.09);
+      border: 1px solid rgba(43, 122, 120, 0.25);
+      color: #1f5c5a;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 13px;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .primary-btn {
+      appearance: none;
+      background: linear-gradient(180deg, #2f8784 0%, #226664 100%);
+      color: #ffffff;
+      border: 1px solid #1b5250;
+      border-radius: 12px;
+      padding: 12px 26px;
+      min-height: 46px;
+      font-family: 'VarelaGallery', system-ui, sans-serif;
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(34, 102, 100, 0.28);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.07);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .secondary-btn {
+      appearance: none;
+      background: #ffffff;
+      color: var(--ink-dark);
+      border: 1px solid rgba(31, 36, 44, 0.2);
+      border-radius: 12px;
+      padding: 12px 20px;
+      min-height: 46px;
+      font-family: 'VarelaGallery', system-ui, sans-serif;
+      font-size: 15px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .secondary-btn:hover {
+      border-color: var(--brass);
+    }
+
+    .secondary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .stars-row {
+      font-size: 32px;
+      letter-spacing: 6px;
+      color: #d6a237;
+      margin: 6px 0 12px 0;
+    }
+
+    .star-dim {
+      color: rgba(31, 36, 44, 0.18);
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .stat-box {
+      background: rgba(184, 138, 59, 0.09);
+      border: 1px solid rgba(184, 138, 59, 0.28);
+      border-radius: 12px;
+      padding: 8px 16px;
+      min-width: 112px;
+    }
+
+    .stat-val {
+      font-family: 'SpectralMuseum', Georgia, serif;
+      font-size: 20px;
+      color: var(--ink-dark);
+    }
+
+    .stat-lbl {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .level-tile {
+      background: #ffffff;
+      border: 1px solid rgba(184, 138, 59, 0.35);
+      border-radius: 12px;
+      padding: 10px 8px;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+      min-height: 70px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .level-tile:hover {
+      border-color: var(--accent-teal);
+      background: #f8fcfb;
+    }
+
+    .level-tile.current {
+      border-color: var(--accent-teal);
+      border-width: 2px;
+      background: #eef7f6;
+    }
+
+    .level-tile-num {
+      font-family: 'SpectralMuseum', Georgia, serif;
+      font-size: 16px;
+      color: var(--ink-dark);
+    }
+
+    .level-tile-name {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .level-tile-stars {
+      font-size: 13px;
+      color: #d6a237;
+      letter-spacing: 2px;
+    }
+
+    /* Compact phone landscape adjustments */
+    @media (max-height: 460px), (max-width: 860px) {
+      #hud-layer {
+        padding: calc(5px + var(--safe-top)) calc(10px + var(--safe-right)) calc(5px + var(--safe-bottom)) calc(10px + var(--safe-left));
+      }
+      #top-bar {
+        min-height: 38px;
+        gap: 6px;
+      }
+      .hud-pill {
+        padding: 4px 10px;
+        font-size: 13px;
+      }
+      .hud-title-badge {
+        font-size: 14px;
+      }
+      .hud-wing-sub {
+        display: none;
+      }
+      .light-meter-bar {
+        width: 44px;
+      }
+      .hud-btn {
+        padding: 6px 10px;
+        min-height: 36px;
+        font-size: 12px;
+      }
+      .museum-card {
+        padding: 16px 20px;
+        max-width: 460px;
+      }
+      .museum-card h1 {
+        font-size: 26px;
+        margin-bottom: 6px;
+      }
+      .museum-card p {
+        font-size: 13px;
+        margin-bottom: 12px;
+      }
+      .rule-chips {
+        margin-bottom: 12px;
+        gap: 6px;
+      }
+      .rule-chip {
+        font-size: 12px;
+        padding: 3px 9px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Venn Gallery Architect game canvas"></canvas>
+
+  <!-- Persistent Gameplay HUD -->
+  <div id="hud-layer" class="hidden">
+    <div id="top-bar">
+      <div class="hud-group">
+        <button id="btn-wings" class="hud-btn" title="Choose Gallery Wing" aria-label="Choose Gallery Wing">
+          <span class="hud-title-badge" id="hud-level-label">Wing 1/6</span>
+          <span class="hud-wing-sub" id="hud-level-name">Foundations</span>
+        </button>
+        <div class="hud-pill" id="hud-placed-pill">
+          <span>Placed</span>
+          <strong id="hud-placed-count">0/4</strong>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill" title="Remaining Moves &amp; Gallery Lights">
+          <div class="light-meter-wrap">
+            <span id="hud-moves-label">Moves: <strong>7/7</strong></span>
+            <div class="light-meter-bar" aria-hidden="true">
+              <div class="light-meter-fill" id="hud-light-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button id="btn-shift-guard" class="hud-btn accent hidden" title="Spend 1 move to shift gallery guards">
+          Shift Patrol (-1)
+        </button>
+        <button id="btn-restart" class="hud-btn" title="Restart Wing (R)">
+          Restart
+        </button>
+        <button id="btn-mute" class="hud-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">
+          Sound: On
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="museum-card">
+      <div class="museum-eyebrow">Grand Geometry Museum</div>
+      <h1>Venn Gallery Architect</h1>
+      <p id="title-desc">
+        Curate floating polygon sculptures into their <strong>deepest valid nested Venn chamber</strong>.
+        Inspect live attribute gates, plan around shifting guards, and protect delicate artifacts before the gallery lights dim.
+      </p>
+      <div class="rule-chips">
+        <span class="rule-chip">Quadrilateral → Parallelogram → Rectangle ∩ Rhombus = Square</span>
+        <span class="rule-chip">Trapezoid: Exactly 1 Parallel Pair</span>
+      </div>
+      <div class="card-actions">
+        <button id="btn-start" class="primary-btn">Enter Gallery</button>
+        <button id="btn-open-wings" class="secondary-btn">Select Wing</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Select Overlay -->
+  <div id="wings-overlay" class="overlay-backdrop hidden">
+    <div class="museum-card">
+      <div class="museum-eyebrow">Curator's Blueprint</div>
+      <h2>Select Gallery Wing</h2>
+      <div class="level-grid" id="wings-grid"></div>
+      <div class="card-actions">
+        <button id="btn-close-wings" class="secondary-btn">Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Win Overlay -->
+  <div id="win-overlay" class="overlay-backdrop hidden">
+    <div class="museum-card">
+      <div class="museum-eyebrow">Exhibition Complete</div>
+      <h2 id="win-title">Wing Curated!</h2>
+      <div class="stars-row" id="win-stars">★★★</div>
+      <p id="win-subtitle">Every sculpture rests in its deepest mathematically valid chamber.</p>
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-val" id="win-moves">5/7</div>
+          <div class="stat-lbl">Moves Used</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="win-score">450</div>
+          <div class="stat-lbl">Curator Score</div>
+        </div>
+      </div>
+      <div class="card-actions">
+        <button id="btn-next-level" class="primary-btn">Next Wing</button>
+        <button id="btn-win-replay" class="secondary-btn">Replay Wing</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loss Overlay -->
+  <div id="lose-overlay" class="overlay-backdrop hidden">
+    <div class="museum-card">
+      <div class="museum-eyebrow">Exhibition Halted</div>
+      <h2 id="lose-title">Gallery Closed</h2>
+      <p id="lose-reason">The gallery lights faded before all sculptures were placed.</p>
+      <div class="card-actions">
+        <button id="btn-lose-retry" class="primary-btn">Try Again</button>
+        <button id="btn-lose-wings" class="secondary-btn">Select Wing</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
