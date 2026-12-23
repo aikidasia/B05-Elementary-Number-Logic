@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Area Model Factory</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- Top Telemetry HUD (visible during gameplay) -->
+    <header id="hud-top" class="hud-hidden" aria-label="Factory Telemetry">
+      <div class="hud-group hud-left">
+        <div class="hud-plate order-plate">
+          <span class="hud-label" id="hud-order-num">ORDER #1</span>
+          <span class="hud-value accent-cyan" id="hud-order-eq">24 × 36</span>
+        </div>
+        <div class="hud-plate phase-plate">
+          <span class="hud-label">STAGE</span>
+          <span class="hud-value accent-amber" id="hud-phase-label">1. SPLIT RAILS</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="hud-plate stat-plate">
+          <span class="hud-label">SCORE</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+        <div class="hud-plate stat-plate">
+          <span class="hud-label">STREAK</span>
+          <span class="hud-value accent-amber" id="hud-streak">×1</span>
+        </div>
+        <div class="hud-plate integrity-plate" aria-label="Conveyor Integrity">
+          <span class="hud-label">INTEGRITY</span>
+          <div class="integrity-bars" id="hud-lives">
+            <span class="life-pip active"></span>
+            <span class="life-pip active"></span>
+            <span class="life-pip active"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div id="hud-buffs" class="hud-buffs"></div>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound (M)">
+          <span id="mute-icon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom Coach / Feedback Banner (anchored over the factory bay) -->
+    <div id="coach-banner" class="hud-hidden" role="status" aria-live="polite">
+      <span class="coach-dot"></span>
+      <span id="coach-text">Decompose 24 into tens and ones along the Top Rail.</span>
+    </div>
+
+    <!-- Right-Side Industrial Control Console -->
+    <aside id="control-console" class="hud-hidden" aria-label="Supervisor Control Console">
+      <div class="console-header">
+        <div class="console-slot-meta">
+          <span class="console-tag" id="console-slot-tag">TOP RAIL · TENS</span>
+          <span class="console-hint" id="console-slot-prompt">24 = ? + ?</span>
+        </div>
+        <div class="console-readout" id="console-readout">
+          <span id="console-input-val">—</span><span class="cursor-blink">_</span>
+        </div>
+      </div>
+
+      <!-- Tactile Numpad -->
+      <div class="numpad-grid" id="numpad-grid">
+        <button class="num-btn" type="button" data-key="7">7</button>
+        <button class="num-btn" type="button" data-key="8">8</button>
+        <button class="num-btn" type="button" data-key="9">9</button>
+        <button class="num-btn" type="button" data-key="4">4</button>
+        <button class="num-btn" type="button" data-key="5">5</button>
+        <button class="num-btn" type="button" data-key="6">6</button>
+        <button class="num-btn" type="button" data-key="1">1</button>
+        <button class="num-btn" type="button" data-key="2">2</button>
+        <button class="num-btn" type="button" data-key="3">3</button>
+        <button class="num-btn num-fn" type="button" data-key="back" aria-label="Backspace">⌫</button>
+        <button class="num-btn" type="button" data-key="0">0</button>
+        <button class="num-btn num-ok" type="button" data-key="enter" aria-label="Confirm">✓</button>
+      </div>
+
+      <!-- Primary Contextual Action Button (Weld Press / Launch / Clear Jam) -->
+      <button id="btn-primary-action" class="primary-action-btn" type="button" disabled>
+        <span class="action-icon" id="action-btn-icon">⚡</span>
+        <span id="action-btn-label">WELD &amp; SUM PRESS</span>
+      </button>
+
+      <!-- Power-Up Deck -->
+      <div class="powerup-deck" aria-label="Factory Power-Ups">
+        <button class="pwr-btn" id="pwr-overclock" type="button" data-pwr="overclock" title="Overclock Boost (Q): 2x Score for 2 crates">
+          <img src="assets/sprites/powerup_overclock.png" alt="" class="pwr-icon">
+          <div class="pwr-info">
+            <span class="pwr-name">OVERCLOCK</span>
+            <span class="pwr-sub">2× PTS · Q</span>
+          </div>
+          <span class="pwr-count" id="pwr-count-overclock">1</span>
+        </button>
+        <button class="pwr-btn" id="pwr-magnet" type="button" data-pwr="magnet" title="Magnetic Sweep (W): Auto-fill active module">
+          <img src="assets/sprites/powerup_magnet.png" alt="" class="pwr-icon">
+          <div class="pwr-info">
+            <span class="pwr-name">MAGNET</span>
+            <span class="pwr-sub">AUTO · W</span>
+          </div>
+          <span class="pwr-count" id="pwr-count-magnet">2</span>
+        </button>
+        <button class="pwr-btn" id="pwr-shield" type="button" data-pwr="shield" title="Shield Generator (E): Block next belt jam">
+          <img src="assets/sprites/powerup_shield.png" alt="" class="pwr-icon">
+          <div class="pwr-info">
+            <span class="pwr-name">SHIELD</span>
+            <span class="pwr-sub">JAM · E</span>
+          </div>
+          <span class="pwr-count" id="pwr-count-shield">1</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Title Screen Overlay -->
+    <section id="title-overlay" class="modal-overlay" aria-label="Title Screen">
+      <div class="title-panel">
+        <div class="title-badge">GRADE 4 · AREA MODEL MULTIPLICATION</div>
+        <h1 class="game-title">AREA MODEL<br><span class="title-accent">FACTORY</span></h1>
+        <p class="title-tagline">
+          Expand multi-digit cargo orders into tens &amp; ones, build all four proportional modules, and fire the summing press!
+        </p>
+        <div class="title-steps">
+          <div class="step-chip"><span class="step-num c-cyan">1</span> Split Rails</div>
+          <div class="step-chip"><span class="step-num c-emerald">2</span> Fill 4 Regions</div>
+          <div class="step-chip"><span class="step-num c-amber">3</span> Weld &amp; Launch</div>
+        </div>
+        <button id="btn-start" class="cta-btn" type="button" disabled>
+          START SHIFT
+        </button>
+        <div class="title-footer">
+          <span id="title-best-score" class="best-badge">BEST: 0</span>
+          <span id="title-controls-hint" class="controls-hint">Keyboard 0–9 + Enter · Tap/Swipe Jams</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="gameover-overlay" class="modal-overlay hidden" aria-label="Shift Complete">
+      <div class="title-panel gameover-panel">
+        <div class="title-badge warn-badge">CONVEYOR INTEGRITY DEPLETED</div>
+        <h2 class="game-title sm-title">SHIFT <span class="title-accent">COMPLETE</span></h2>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-k">FINAL SCORE</span>
+            <span class="stat-v accent-cyan" id="go-score">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-k">BEST SCORE</span>
+            <span class="stat-v accent-amber" id="go-best">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-k">CRATES SHIPPED</span>
+            <span class="stat-v" id="go-crates">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-k">MAX STREAK</span>
+            <span class="stat-v accent-emerald" id="go-streak">0</span>
+          </div>
+        </div>
+        <button id="btn-restart" class="cta-btn" type="button">
+          NEW SHIFT
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

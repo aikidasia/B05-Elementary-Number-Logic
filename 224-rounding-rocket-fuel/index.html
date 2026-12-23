@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Rounding Rocket Fuel</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-navy: #0b2230;
+      --slate-dark: #152b38;
+      --slate-mid: #1f3c4c;
+      --cream: #f5ebd6;
+      --cream-muted: #d6c8ad;
+      --teal: #24a89e;
+      --teal-bright: #4ce0d2;
+      --orange: #f05a28;
+      --orange-bright: #ff7942;
+      --amber: #f5b82e;
+      --green-crest: #3ddc84;
+      --ink: #0f1b24;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-navy);
+      font-family: 'ChakraPetch', sans-serif;
+      color: var(--cream);
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-root canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay shell: non-blocking except active cards/buttons */
+    #ui-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 22, 32, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      pointer-events: auto;
+      opacity: 1;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+      pointer-events: none;
+    }
+
+    /* Title screen sits over live animated launchpad without hiding the rocket */
+    #title-screen {
+      background: linear-gradient(90deg, rgba(10, 27, 38, 0.84) 0%, rgba(10, 27, 38, 0.62) 55%, rgba(10, 27, 38, 0.16) 100%);
+      justify-content: flex-start;
+      padding-left: clamp(20px, 6vw, 72px);
+    }
+
+    .title-card {
+      width: min(500px, 90vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: rgba(17, 37, 49, 0.94);
+      border: 3px solid var(--cream);
+      border-radius: 14px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(36, 168, 158, 0.35);
+      padding: clamp(16px, 3vw, 28px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .agency-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-start;
+      background: var(--teal);
+      color: var(--ink);
+      font-family: 'SpaceMono', monospace;
+      font-weight: 700;
+      font-size: clamp(11px, 1.5vw, 13px);
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .title-heading {
+      margin: 0;
+      font-size: clamp(28px, 4.8vw, 46px);
+      line-height: 1.04;
+      color: var(--cream);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      text-shadow: 0 3px 0 rgba(15, 27, 36, 0.9);
+    }
+
+    .title-heading span {
+      color: var(--orange-bright);
+    }
+
+    .title-desc {
+      margin: 0;
+      font-size: clamp(14px, 1.8vw, 16px);
+      line-height: 1.4;
+      color: var(--cream-muted);
+    }
+
+    .title-rules {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      background: rgba(9, 24, 33, 0.65);
+      border: 1.5px solid rgba(245, 235, 214, 0.25);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .rule-pill {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .rule-pill strong {
+      font-family: 'SpaceMono', monospace;
+      font-size: clamp(12px, 1.5vw, 13px);
+      color: var(--amber);
+    }
+
+    .rule-pill span {
+      font-size: clamp(12px, 1.4vw, 13px);
+      color: var(--cream);
+      line-height: 1.25;
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .btn-primary {
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      font-size: clamp(16px, 2vw, 20px);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, var(--orange-bright) 0%, var(--orange) 100%);
+      color: var(--cream);
+      border: 2.5px solid var(--cream);
+      border-radius: 10px;
+      padding: 12px 24px;
+      min-height: 48px;
+      min-width: 160px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #8a2c0d, 0 8px 18px rgba(0, 0, 0, 0.38);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #8a2c0d;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .btn-secondary {
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      font-size: clamp(14px, 1.7vw, 16px);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: var(--slate-mid);
+      color: var(--cream);
+      border: 2px solid var(--teal);
+      border-radius: 10px;
+      padding: 10px 18px;
+      min-height: 46px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #0d222e;
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+
+    .btn-secondary:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn-secondary:active {
+      transform: translateY(2px);
+    }
+
+    .high-score-tag {
+      font-family: 'SpaceMono', monospace;
+      font-size: clamp(12px, 1.5vw, 14px);
+      color: var(--teal-bright);
+      background: rgba(11, 34, 48, 0.85);
+      border: 1.5px solid rgba(76, 224, 210, 0.4);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+
+    /* Grumpy Dispatcher Retro CRT Comms Modal */
+    .comms-card {
+      width: min(580px, 94vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: #10242f;
+      border: 3px solid var(--amber);
+      border-radius: 14px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65), 0 0 0 3px rgba(245, 184, 46, 0.25);
+      padding: clamp(14px, 2.5vw, 22px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .comms-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 2px solid rgba(245, 184, 46, 0.35);
+      padding-bottom: 8px;
+    }
+
+    .comms-title {
+      font-family: 'SpaceMono', monospace;
+      font-weight: 700;
+      font-size: clamp(13px, 1.8vw, 16px);
+      color: var(--amber);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .comms-status {
+      font-family: 'SpaceMono', monospace;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: #b83227;
+      color: var(--cream);
+      text-transform: uppercase;
+    }
+
+    .comms-body {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .crt-portrait {
+      flex: 0 0 auto;
+      width: clamp(92px, 16vw, 132px);
+      height: clamp(92px, 16vw, 132px);
+      border-radius: 10px;
+      border: 2.5px solid var(--teal);
+      background: radial-gradient(circle at 50% 45%, #244b57 0%, #102731 100%);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .crt-portrait img {
+      width: 96%;
+      height: 96%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .crt-portrait::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(76, 224, 210, 0.08) 0px,
+        rgba(76, 224, 210, 0.08) 2px,
+        transparent 2px,
+        transparent 5px
+      );
+      pointer-events: none;
+    }
+
+    .comms-copy {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .comms-quote {
+      margin: 0;
+      font-size: clamp(15px, 1.9vw, 18px);
+      line-height: 1.38;
+      color: var(--cream);
+    }
+
+    .comms-formula {
+      font-family: 'SpaceMono', monospace;
+      font-size: clamp(13px, 1.6vw, 15px);
+      color: var(--green-crest);
+      background: rgba(8, 22, 30, 0.85);
+      border: 1.5px solid rgba(61, 220, 132, 0.45);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+
+    .comms-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Mission Summary / Game Over Card */
+    .summary-card {
+      width: min(520px, 94vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: rgba(16, 36, 47, 0.96);
+      border: 3px solid var(--teal-bright);
+      border-radius: 14px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+      padding: clamp(18px, 3vw, 28px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .summary-heading {
+      margin: 0;
+      font-size: clamp(26px, 4vw, 38px);
+      color: var(--amber);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .summary-sub {
+      margin: 0;
+      font-size: clamp(14px, 1.8vw, 16px);
+      color: var(--cream-muted);
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: rgba(9, 24, 33, 0.78);
+      border: 1.5px solid rgba(245, 235, 214, 0.28);
+      border-radius: 10px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--teal-bright);
+      text-transform: uppercase;
+    }
+
+    .stat-val {
+      font-family: 'SpaceMono', monospace;
+      font-weight: 700;
+      font-size: clamp(18px, 2.5vw, 24px);
+      color: var(--cream);
+    }
+
+    @media (max-height: 460px) {
+      .title-card {
+        gap: 8px;
+        padding: 14px 18px;
+      }
+      .title-rules {
+        padding: 7px 9px;
+      }
+      .comms-card {
+        gap: 10px;
+        padding: 12px 16px;
+      }
+      .crt-portrait {
+        width: 82px;
+        height: 82px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <div id="ui-overlay">
+    <!-- Title Screen Overlay -->
+    <div id="title-screen" class="modal-backdrop">
+      <div class="title-card">
+        <div class="agency-badge">TELEMETRY LAB • GRADES 3–4</div>
+        <h1 class="title-heading">Rounding <span>Rocket Fuel</span></h1>
+        <p class="title-desc">
+          Place each raw fuel reading on the hill-shaped number line. Numbers below the midpoint roll left; numbers at or above the crest roll right into the upper tank!
+        </p>
+        <div class="title-rules">
+          <div class="rule-pill">
+            <strong>1. PLACE</strong>
+            <span>Drag or tap fuel onto the hill</span>
+          </div>
+          <div class="rule-pill">
+            <strong>2. CREST</strong>
+            <span>5 or more always snaps UP</span>
+          </div>
+          <div class="rule-pill">
+            <strong>3. LAUNCH</strong>
+            <span>Hit the orbital ring for bonus pts</span>
+          </div>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start" class="btn-primary" disabled>LOADING...</button>
+          <div id="title-highscore" class="high-score-tag">BEST: 0 PTS</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grumpy Dispatcher Comms Modal -->
+    <div id="dispatcher-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="comms-card">
+        <div class="comms-header">
+          <span class="comms-title">CONTROL ROOM DISPATCHER // CH-04</span>
+          <span id="dispatcher-badge" class="comms-status">SPUTTERED SHORT</span>
+        </div>
+        <div class="comms-body">
+          <div class="crt-portrait">
+            <img src="assets/sprites/dispatcher_grumpy.png" alt="Grumpy Dispatcher">
+          </div>
+          <div class="comms-copy">
+            <p id="dispatcher-quote" class="comms-quote"></p>
+            <div id="dispatcher-formula" class="comms-formula"></div>
+          </div>
+        </div>
+        <div class="comms-actions">
+          <button id="btn-next-after-miss" class="btn-secondary">NEXT MISSION</button>
+          <button id="btn-retry-mission" class="btn-primary">RETRY LAUNCH</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mission Tour Complete Summary Modal -->
+    <div id="summary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="summary-card">
+        <div class="agency-badge" style="align-self: center;">ORBITAL TOUR COMPLETE</div>
+        <h2 id="summary-heading" class="summary-heading">MISSION ACCOMPLISHED!</h2>
+        <p id="summary-sub" class="summary-sub">Clean fuel snaps across all benchmarks, Officer.</p>
+        <div class="summary-stats">
+          <div class="stat-box">
+            <span class="stat-label">TELEMETRY PTS</span>
+            <span id="stat-score" class="stat-val">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">ORBITS HIT</span>
+            <span id="stat-orbits" class="stat-val">0/10</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">PERFECT SNAPS</span>
+            <span id="stat-snaps" class="stat-val">0</span>
+          </div>
+        </div>
+        <div class="title-actions" style="justify-content: center;">
+          <button id="btn-play-again" class="btn-primary">NEW TOUR</button>
+          <div id="summary-highscore" class="high-score-tag">BEST: 0 PTS</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

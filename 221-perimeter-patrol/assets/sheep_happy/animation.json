@@ -1,0 +1,98 @@
+{
+  "anims": [
+    {
+      "key": "sheep_happy",
+      "type": "frame",
+      "frameRate": 24,
+      "repeat": 0,
+      "frames": [
+        {
+          "key": "sheep_happy__f000",
+          "frame": "__BASE"
+        },
+        {
+          "key": "sheep_happy__f001",
+          "frame": "__BASE"
+        },
+        {
+          "key": "sheep_happy__f002",
+          "frame": "__BASE"
+        },
+        {
+          "key": "sheep_happy__f003",
+          "frame": "__BASE"
+        },
+        {
+          "key": "sheep_happy__f004",
+          "frame": "__BASE"
+        },
+        {
+          "key": "sheep_happy__f005",
+          "frame": "__BASE"
+        },
+        {
+          "key": "sheep_happy__f006",
+          "frame": "__BASE"
+        },
+        {
+          "key": "sheep_happy__f007",
+          "frame": "__BASE"
+        },
+        {
+          "key": "sheep_happy__f008",
+          "frame": "__BASE"
+        },
+        {
+          "key": "sheep_happy__f009",
+          "frame": "__BASE"
+        },
+        {
+          "key": "sheep_happy__f010",
+          "frame": "__BASE"
+        },
+        {
+          "key": "sheep_happy__f011",
+          "frame": "__BASE"
+        },
+        {
+          "key": "sheep_happy__f012",
+          "frame": "__BASE"
+        },
+        {
+          "key": "sheep_happy__f013",
+          "frame": "__BASE"
+        },
+        {
+          "key": "sheep_happy__f014",
+          "frame": "__BASE"
+        },
+        {
+          "key": "sheep_happy__f015",
+          "frame": "__BASE"
+        },
+        {
+          "key": "sheep_happy__f016",
+          "frame": "__BASE"
+        },
+        {
+          "key": "sheep_happy__f017",
+          "frame": "__BASE"
+        }
+      ]
+    }
+  ],
+  "textureSize": [
+    128,
+    128
+  ],
+  "contentBox": [
+    30,
+    60,
+    98,
+    124
+  ],
+  "origin": [
+    0.5,
+    0.9688
+  ]
+}

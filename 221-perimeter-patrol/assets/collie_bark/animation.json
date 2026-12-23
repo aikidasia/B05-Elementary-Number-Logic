@@ -1,0 +1,94 @@
+{
+  "anims": [
+    {
+      "key": "collie_bark",
+      "type": "frame",
+      "frameRate": 24,
+      "repeat": 0,
+      "frames": [
+        {
+          "key": "collie_bark__f000",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_bark__f001",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_bark__f002",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_bark__f003",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_bark__f004",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_bark__f005",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_bark__f006",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_bark__f007",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_bark__f008",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_bark__f009",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_bark__f010",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_bark__f011",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_bark__f012",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_bark__f013",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_bark__f014",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_bark__f015",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_bark__f016",
+          "frame": "__BASE"
+        }
+      ]
+    }
+  ],
+  "textureSize": [
+    128,
+    128
+  ],
+  "contentBox": [
+    12,
+    38,
+    116,
+    124
+  ],
+  "origin": [
+    0.5,
+    0.9688
+  ]
+}

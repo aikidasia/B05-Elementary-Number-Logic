@@ -1,0 +1,241 @@
+import { RoomLevel, TileShopItem, TrimShopItem } from './types';
+
+export const REGION_PALETTE: Array<{ hex: number; css: string }> = [
+  { hex: 0xd96b43, css: '#c85a32' }, // Terracotta
+  { hex: 0x2e72c4, css: '#1e4e8c' }, // Cobalt
+  { hex: 0x4b8b5b, css: '#3e754c' }, // Olive
+  { hex: 0xd99b26, css: '#b87d14' }, // Saffron Gold
+  { hex: 0x8b5a9e, css: '#724685' }, // Fig Plum
+  { hex: 0x2a8c8c, css: '#1e6e6e' }, // Aegean Teal
+];
+
+export const ROOM_LEVELS: RoomLevel[] = [
+  {
+    id: 'room_1_courtyard',
+    index: 0,
+    name: 'Sunlit Courtyard',
+    shapeLabel: 'Simple L-Shape',
+    clientQuote: 'Split this cozy L-shaped nook into two rectangles and count the tiles!',
+    rewardCoins: 30,
+    layout: [
+      '####',
+      '####',
+      '####',
+      '##..',
+      '##..',
+    ],
+    hintSeeds: [{ orientation: 'h', x: 0, y: 3 }],
+  },
+  {
+    id: 'room_2_entryway',
+    index: 1,
+    name: 'Terracotta Entryway',
+    shapeLabel: 'Classic L-Shape',
+    clientQuote: 'Slice along either inner corner line — both ways give the exact same total area!',
+    rewardCoins: 35,
+    layout: [
+      '#####',
+      '#####',
+      '#####',
+      '...##',
+      '...##',
+      '...##',
+      '...##',
+    ],
+    hintSeeds: [{ orientation: 'h', x: 3, y: 3 }],
+  },
+  {
+    id: 'room_3_alcove',
+    index: 2,
+    name: 'Fountain Alcove',
+    shapeLabel: 'Wide L-Shape',
+    clientQuote: 'Watch the snap rulers along the stone walls to check each rectangle side.',
+    rewardCoins: 40,
+    layout: [
+      '###...',
+      '###...',
+      '###...',
+      '######',
+      '######',
+    ],
+    hintSeeds: [{ orientation: 'h', x: 0, y: 3 }],
+  },
+  {
+    id: 'room_4_olive_gallery',
+    index: 3,
+    name: 'Olive Gallery',
+    shapeLabel: 'Symmetric T-Shape',
+    clientQuote: 'A graceful T-shaped gallery! One clean chalk line splits it into two rectangles.',
+    rewardCoins: 45,
+    layout: [
+      '######',
+      '######',
+      '..##..',
+      '..##..',
+      '..##..',
+    ],
+    hintSeeds: [{ orientation: 'h', x: 2, y: 2 }],
+  },
+  {
+    id: 'room_5_conservatory',
+    index: 4,
+    name: 'Cobalt Conservatory',
+    shapeLabel: 'Grand T-Shape',
+    clientQuote: 'Carefully multiply Length × Width for the wide hall and the sunroom stem.',
+    rewardCoins: 50,
+    layout: [
+      '#######',
+      '#######',
+      '..###..',
+      '..###..',
+      '..###..',
+      '..###..',
+    ],
+    hintSeeds: [{ orientation: 'h', x: 2, y: 2 }],
+  },
+  {
+    id: 'room_6_bathhouse',
+    index: 5,
+    name: 'Palace Bathhouse',
+    shapeLabel: 'U-Shape (3 Rectangles)',
+    clientQuote: 'This U-shaped courtyard needs two chalk cuts to divide into three neat rectangles.',
+    rewardCoins: 60,
+    layout: [
+      '##...##',
+      '##...##',
+      '##...##',
+      '#######',
+      '#######',
+    ],
+    hintSeeds: [
+      { orientation: 'h', x: 0, y: 3 },
+      { orientation: 'h', x: 5, y: 3 },
+    ],
+  },
+  {
+    id: 'room_7_atrium',
+    index: 6,
+    name: 'Mosaic Atrium',
+    shapeLabel: 'Stepped Terrace',
+    clientQuote: 'Two horizontal cuts turn this stepped terrace into three easy rectangles.',
+    rewardCoins: 65,
+    layout: [
+      '###....',
+      '###....',
+      '#####..',
+      '#####..',
+      '..#####',
+      '..#####',
+    ],
+    hintSeeds: [
+      { orientation: 'h', x: 0, y: 2 },
+      { orientation: 'h', x: 2, y: 4 },
+    ],
+  },
+  {
+    id: 'room_8_grand_hall',
+    index: 7,
+    name: 'Grand Palace Hall',
+    shapeLabel: 'Royal Cross Hall',
+    clientQuote: 'Our royal masterpiece! Slice the top and bottom wings off the central nave.',
+    rewardCoins: 80,
+    layout: [
+      '..###..',
+      '..###..',
+      '#######',
+      '#######',
+      '#######',
+      '..###..',
+      '..###..',
+    ],
+    hintSeeds: [
+      { orientation: 'h', x: 2, y: 2 },
+      { orientation: 'h', x: 2, y: 5 },
+    ],
+  },
+];
+
+export const TILE_SHOP_ITEMS: TileShopItem[] = [
+  {
+    id: 'terracotta',
+    name: 'Classic Terracotta',
+    price: 0,
+    textureKey: 'tile_terracotta',
+    imagePath: 'assets/sprites/tile_terracotta.png',
+  },
+  {
+    id: 'cobalt_star',
+    name: 'Cobalt Star Mosaic',
+    price: 35,
+    textureKey: 'tile_cobalt_star',
+    imagePath: 'assets/sprites/tile_cobalt_star.png',
+  },
+  {
+    id: 'terracotta_diamond',
+    name: 'Terracotta Diamond',
+    price: 55,
+    textureKey: 'tile_terracotta_diamond',
+    imagePath: 'assets/sprites/tile_terracotta_diamond.png',
+  },
+  {
+    id: 'azure_wave',
+    name: 'Azure Wave Glaze',
+    price: 80,
+    textureKey: 'tile_azure_wave',
+    imagePath: 'assets/sprites/tile_azure_wave.png',
+  },
+  {
+    id: 'gold_sunburst',
+    name: 'Royal Gold Sunburst',
+    price: 115,
+    textureKey: 'tile_gold_sunburst',
+    imagePath: 'assets/sprites/tile_gold_sunburst.png',
+  },
+];
+
+export const TRIM_SHOP_ITEMS: TrimShopItem[] = [
+  {
+    id: 'sandstone',
+    name: 'Sandstone Plaster',
+    price: 0,
+    outerColor: 0x8b6e4e,
+    innerColor: 0xe6d2b0,
+    accentColor: 0xc9ae82,
+    cssOuter: '#8b6e4e',
+    cssInner: '#e6d2b0',
+    cssAccent: '#c9ae82',
+  },
+  {
+    id: 'terracotta_cornice',
+    name: 'Terracotta Cornice',
+    price: 30,
+    outerColor: 0x8c3718,
+    innerColor: 0xd96b43,
+    accentColor: 0xf4c79c,
+    cssOuter: '#8c3718',
+    cssInner: '#d96b43',
+    cssAccent: '#f4c79c',
+  },
+  {
+    id: 'cobalt_majolica',
+    name: 'Cobalt Majolica',
+    price: 65,
+    outerColor: 0x133563,
+    innerColor: 0x2661ab,
+    accentColor: 0xeaf4ff,
+    cssOuter: '#133563',
+    cssInner: '#2661ab',
+    cssAccent: '#eaf4ff',
+  },
+  {
+    id: 'gilded_marble',
+    name: 'Gilded Palace Marble',
+    price: 100,
+    outerColor: 0x996515,
+    innerColor: 0xf6eedf,
+    accentColor: 0xe6b43c,
+    cssOuter: '#996515',
+    cssInner: '#f6eedf',
+    cssAccent: '#e6b43c',
+  },
+];

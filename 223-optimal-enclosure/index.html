@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Optimal Enclosure — Wildlife Park Math Builder</title>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --ink: #1e352f;
+      --ink-soft: #436459;
+      --cream: #fbf7ec;
+      --cream-card: rgba(251, 247, 236, 0.96);
+      --cream-border: #d8ccb2;
+      --teal: #1d9a8c;
+      --teal-dark: #147469;
+      --emerald: #26a65b;
+      --emerald-bg: #dff7e7;
+      --amber: #e68a1e;
+      --amber-bg: #fff2d6;
+      --coral: #e05a47;
+      --coral-bg: #fde6e2;
+      --blueprint: #1f4e5f;
+      --shadow: 0 8px 24px rgba(20, 44, 38, 0.18);
+      --shadow-sm: 0 3px 10px rgba(20, 44, 38, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #cfe8dc;
+      font-family: 'VarelaRound', system-ui, sans-serif;
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlay Root */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding:
+        max(12px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(12px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* TOP HUD BAR (Tablet Blueprint Header) */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tablet-pill {
+      pointer-events: auto;
+      background: var(--cream-card);
+      border: 2.5px solid var(--cream-border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .level-badge {
+      background: var(--blueprint);
+      color: #fff;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.4px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+
+    .level-title-wrap {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .level-name {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 18px;
+      color: var(--ink);
+    }
+
+    .level-sub {
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    /* Center Math Metrics Board */
+    #hud-metrics {
+      pointer-events: auto;
+      background: var(--cream-card);
+      border: 2.5px solid var(--cream-border);
+      border-radius: 18px;
+      box-shadow: var(--shadow-sm);
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .metric-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 12px;
+      background: #f2ecdc;
+      border: 2px solid #dfd4bc;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+    }
+
+    .metric-box.ok {
+      background: var(--emerald-bg);
+      border-color: var(--emerald);
+    }
+
+    .metric-box.warn {
+      background: var(--amber-bg);
+      border-color: var(--amber);
+    }
+
+    .metric-box.bad {
+      background: var(--coral-bg);
+      border-color: var(--coral);
+    }
+
+    .metric-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 14px;
+      color: #fff;
+      background: var(--blueprint);
+      flex-shrink: 0;
+    }
+
+    .metric-box.ok .metric-icon {
+      background: var(--emerald);
+    }
+
+    .metric-box.bad .metric-icon {
+      background: var(--coral);
+    }
+
+    .metric-box.warn .metric-icon {
+      background: var(--amber);
+    }
+
+    .metric-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--ink-soft);
+      font-weight: 700;
+    }
+
+    .metric-val {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 17px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .metric-formula {
+      font-size: 12px;
+      color: var(--ink-soft);
+      font-family: 'VarelaRound', sans-serif;
+    }
+
+    /* Action Buttons */
+    .icon-btn {
+      pointer-events: auto;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      border: 2.5px solid var(--cream-border);
+      background: var(--cream-card);
+      color: var(--ink);
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 15px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn:hover {
+      background: #fffdf7;
+    }
+
+    /* BOTTOM HUD BAR (Constraints & Quick Controls) */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    #constraint-strip {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      max-width: 70%;
+    }
+
+    .rule-chip {
+      background: var(--cream-card);
+      border: 2px solid var(--cream-border);
+      border-radius: 14px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .rule-chip.ok {
+      background: var(--emerald-bg);
+      border-color: var(--emerald);
+      color: #155c32;
+    }
+
+    .rule-chip.bad {
+      background: var(--coral-bg);
+      border-color: var(--coral);
+      color: #8c2317;
+    }
+
+    .rule-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--amber);
+      flex-shrink: 0;
+    }
+
+    .rule-chip.ok .rule-dot {
+      background: var(--emerald);
+    }
+
+    .rule-chip.bad .rule-dot {
+      background: var(--coral);
+    }
+
+    #control-hint {
+      pointer-events: auto;
+      background: rgba(31, 78, 95, 0.9);
+      color: #f4fbf8;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-radius: 14px;
+      padding: 7px 13px;
+      font-size: 13px;
+      box-shadow: var(--shadow-sm);
+      white-space: nowrap;
+    }
+
+    /* MODAL BACKDROPS */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(20, 48, 42, 0.32);
+      backdrop-filter: blur(3px);
+      pointer-events: auto;
+    }
+
+    /* TITLE OVERLAY (Over live park world) */
+    #title-overlay {
+      background: radial-gradient(circle at center, rgba(22, 54, 46, 0.06) 0%, rgba(16, 40, 35, 0.28) 100%);
+      backdrop-filter: none;
+    }
+
+    .tablet-card {
+      background: var(--cream);
+      border: 4px solid #c9ba9b;
+      border-radius: 26px;
+      box-shadow: 0 18px 48px rgba(15, 38, 32, 0.34), inset 0 2px 0 rgba(255, 255, 255, 0.8);
+      padding: 24px 28px;
+      max-width: 500px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+    }
+
+    .blueprint-tag {
+      display: inline-block;
+      background: var(--blueprint);
+      color: #d8f5ee;
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .game-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(34px, 5vw, 48px);
+      line-height: 1.05;
+      color: var(--ink);
+      margin: 0 0 8px;
+      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .game-subtitle {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--ink-soft);
+      margin: 0 0 18px;
+    }
+
+    .primary-btn {
+      background: linear-gradient(180deg, #27b4a4 0%, #198d7f 100%);
+      color: #fff;
+      border: none;
+      border-bottom: 4px solid #12665c;
+      border-radius: 16px;
+      padding: 13px 28px;
+      min-height: 48px;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 20px;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(25, 141, 127, 0.35);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .primary-btn:active {
+      transform: translateY(2px);
+    }
+
+    .secondary-btn {
+      background: #efe7d5;
+      color: var(--ink);
+      border: 2px solid #cfc1a3;
+      border-radius: 14px;
+      padding: 10px 18px;
+      min-height: 44px;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 16px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+
+    .secondary-btn:hover {
+      background: #f7f1e3;
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Level Clear Card */
+    .math-summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .summary-stat {
+      background: var(--emerald-bg);
+      border: 2px solid var(--emerald);
+      border-radius: 14px;
+      padding: 10px;
+    }
+
+    .summary-stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: #1f6b3e;
+      font-weight: 700;
+    }
+
+    .summary-stat-val {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 22px;
+      color: #134a29;
+    }
+
+    .math-insight {
+      background: #eef6f4;
+      border: 2px dashed #8bc2b8;
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--blueprint);
+      margin-bottom: 18px;
+    }
+
+    /* Level Select Grid */
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px;
+      max-height: 55dvh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .level-card-btn {
+      text-align: left;
+      background: #f4eedf;
+      border: 2px solid #d5c8ad;
+      border-radius: 14px;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .level-card-btn:hover {
+      background: #fffcf4;
+      border-color: var(--teal);
+    }
+
+    .level-card-btn.current {
+      border-color: var(--teal);
+      background: #e4f6f3;
+    }
+
+    .level-card-btn.cleared {
+      border-color: var(--emerald);
+    }
+
+    .level-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 15px;
+      color: var(--ink);
+    }
+
+    .level-card-meta {
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    .star-badge {
+      color: var(--emerald);
+      font-size: 14px;
+    }
+
+    /* Hint Toast */
+    #hint-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 72px;
+      transform: translateX(-50%);
+      z-index: 30;
+      background: var(--blueprint);
+      color: #fff;
+      border: 2px solid #82d3c8;
+      border-radius: 14px;
+      padding: 10px 18px;
+      font-size: 14px;
+      max-width: min(460px, 90vw);
+      text-align: center;
+      box-shadow: var(--shadow);
+      pointer-events: none;
+    }
+
+    /* Responsive adjustments for editor pane (~820px) & phones */
+    @media (max-width: 900px) {
+      .tablet-pill {
+        padding: 6px 10px;
+        gap: 7px;
+      }
+      .level-name {
+        font-size: 15px;
+      }
+      .level-sub {
+        display: none;
+      }
+      #hud-metrics {
+        padding: 5px 10px;
+        gap: 8px;
+      }
+      .metric-box {
+        padding: 3px 8px;
+      }
+      .metric-val {
+        font-size: 15px;
+      }
+      .metric-formula {
+        font-size: 11px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #ui-layer {
+        padding: 6px 10px;
+      }
+      .tablet-pill {
+        padding: 4px 8px;
+      }
+      .level-badge {
+        font-size: 13px;
+        padding: 3px 7px;
+      }
+      .level-name {
+        font-size: 14px;
+      }
+      #hud-metrics {
+        padding: 4px 8px;
+        gap: 6px;
+      }
+      .metric-label {
+        font-size: 10px;
+      }
+      .metric-val {
+        font-size: 14px;
+      }
+      .metric-formula {
+        display: none;
+      }
+      .rule-chip {
+        padding: 4px 9px;
+        font-size: 12px;
+      }
+      #control-hint {
+        display: none;
+      }
+      .tablet-card {
+        padding: 16px 20px;
+      }
+    }
+
+    @media (max-width: 540px) {
+      #hud-top {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      #hud-metrics {
+        order: 3;
+        width: 100%;
+      }
+      .levels-grid {
+        grid-template-columns: 1fr;
+      }
+      #control-hint {
+        display: none;
+      }
+      #constraint-strip {
+        max-width: 100%;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="ui-layer" class="hidden">
+    <div id="hud-top">
+      <div class="hud-group">
+        <div class="tablet-pill" id="btn-levels" role="button" tabindex="0" title="Choose Habitat Blueprint">
+          <span class="level-badge" id="hud-level-badge">LVL 1/8</span>
+          <div class="level-title-wrap">
+            <span class="level-name" id="hud-level-name">Capybara Meadow</span>
+            <span class="level-sub" id="hud-level-sub">Habitat Blueprint</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="hud-metrics">
+        <div class="metric-box" id="metric-area">
+          <div class="metric-icon">A</div>
+          <div class="metric-text">
+            <span class="metric-label">Grass Area</span>
+            <span class="metric-val" id="hud-area-val">12 / 12 sq</span>
+            <span class="metric-formula" id="hud-area-formula">2 × 6 = 12</span>
+          </div>
+        </div>
+        <div class="metric-box" id="metric-perim">
+          <div class="metric-icon">P</div>
+          <div class="metric-text">
+            <span class="metric-label" id="hud-perim-goal-label">Shortest Fence</span>
+            <span class="metric-val" id="hud-perim-val">16 (Goal ≤ 14)</span>
+            <span class="metric-formula" id="hud-perim-formula">2 × (2 + 6) = 16</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button class="icon-btn" id="btn-hint" title="Show Blueprint Hint">Hint</button>
+        <button class="icon-btn" id="btn-reset" title="Reset Enclosure">Reset</button>
+        <button class="icon-btn" id="btn-mute" title="Toggle Sound">SFX On</button>
+      </div>
+    </div>
+
+    <div id="hud-bottom">
+      <div id="constraint-strip"></div>
+      <div id="control-hint">Drag handles to resize • Drag inside to move</div>
+    </div>
+  </div>
+
+  <!-- Hint Toast -->
+  <div id="hint-toast" class="hidden"></div>
+
+  <!-- Title Overlay (Over Live Animated Park) -->
+  <div id="title-overlay" class="modal-overlay">
+    <div class="tablet-card">
+      <span class="blueprint-tag">Wildlife Park Blueprint Tablet</span>
+      <h1 class="game-title">Optimal Enclosure</h1>
+      <p class="game-subtitle">
+        Shape lush animal habitats to hit the exact grass <strong>Area</strong> while optimizing the fence <strong>Perimeter</strong> for park budgets, viewing decks, and cool shade!
+      </p>
+      <div class="btn-row">
+        <button class="primary-btn" id="btn-start">Start Designing</button>
+        <button class="secondary-btn" id="btn-title-levels">Blueprints (8)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Clear Modal -->
+  <div id="clear-overlay" class="modal-overlay hidden">
+    <div class="tablet-card">
+      <span class="blueprint-tag" id="clear-tag">Habitat Approved!</span>
+      <h2 class="game-title" id="clear-title" style="font-size: 32px;">Capybara Meadow</h2>
+      <div class="math-summary-grid">
+        <div class="summary-stat">
+          <div class="summary-stat-label">Exact Area</div>
+          <div class="summary-stat-val" id="clear-area-val">3 × 4 = 12</div>
+        </div>
+        <div class="summary-stat">
+          <div class="summary-stat-label">Optimal Fence</div>
+          <div class="summary-stat-val" id="clear-perim-val">14 units</div>
+        </div>
+      </div>
+      <div class="math-insight" id="clear-insight"></div>
+      <div class="btn-row">
+        <button class="primary-btn" id="btn-next-level">Next Habitat</button>
+        <button class="secondary-btn" id="btn-replay-level">Replay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Select Modal -->
+  <div id="levels-overlay" class="modal-overlay hidden">
+    <div class="tablet-card" style="max-width: 560px;">
+      <span class="blueprint-tag">Park Blueprints</span>
+      <h2 class="game-title" style="font-size: 30px;">Select Habitat</h2>
+      <div class="levels-grid" id="levels-grid"></div>
+      <div class="btn-row">
+        <button class="secondary-btn" id="btn-close-levels">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- All Levels Cleared Victory Modal -->
+  <div id="victory-overlay" class="modal-overlay hidden">
+    <div class="tablet-card">
+      <span class="blueprint-tag">Master Park Planner</span>
+      <h2 class="game-title" style="font-size: 34px;">Park Complete!</h2>
+      <p class="game-subtitle">
+        Every wildlife sanctuary is built with exact grass area and optimal fencing. You mastered how shapes with the same area can have very different perimeters!
+      </p>
+      <div class="btn-row">
+        <button class="primary-btn" id="btn-victory-replay">Play Again</button>
+        <button class="secondary-btn" id="btn-victory-levels">All Blueprints</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

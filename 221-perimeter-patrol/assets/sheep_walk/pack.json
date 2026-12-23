@@ -1,0 +1,61 @@
+{
+  "sheep_walk": {
+    "files": [
+      {
+        "type": "image",
+        "key": "sheep_walk__f000",
+        "url": "assets/sheep_walk/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "sheep_walk__f001",
+        "url": "assets/sheep_walk/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "sheep_walk__f002",
+        "url": "assets/sheep_walk/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "sheep_walk__f003",
+        "url": "assets/sheep_walk/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "sheep_walk__f004",
+        "url": "assets/sheep_walk/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "sheep_walk__f005",
+        "url": "assets/sheep_walk/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "sheep_walk__f006",
+        "url": "assets/sheep_walk/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "sheep_walk__f007",
+        "url": "assets/sheep_walk/frame_007.png"
+      },
+      {
+        "type": "image",
+        "key": "sheep_walk__f008",
+        "url": "assets/sheep_walk/frame_008.png"
+      },
+      {
+        "type": "image",
+        "key": "sheep_walk__f009",
+        "url": "assets/sheep_walk/frame_009.png"
+      },
+      {
+        "type": "animation",
+        "key": "sheep_walk__anims",
+        "url": "assets/sheep_walk/animation.json"
+      }
+    ]
+  }
+}

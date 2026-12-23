@@ -1,0 +1,62 @@
+{
+  "anims": [
+    {
+      "key": "collie_idle",
+      "type": "frame",
+      "frameRate": 10,
+      "repeat": -1,
+      "frames": [
+        {
+          "key": "collie_idle__f000",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_idle__f001",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_idle__f002",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_idle__f003",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_idle__f004",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_idle__f005",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_idle__f006",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_idle__f007",
+          "frame": "__BASE"
+        },
+        {
+          "key": "collie_idle__f008",
+          "frame": "__BASE"
+        }
+      ]
+    }
+  ],
+  "textureSize": [
+    128,
+    128
+  ],
+  "contentBox": [
+    22,
+    45,
+    106,
+    124
+  ],
+  "origin": [
+    0.5,
+    0.9688
+  ]
+}

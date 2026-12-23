@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Fraction Line Tightrope</title>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-night: #120c29;
+      --panel-bg: rgba(20, 14, 48, 0.86);
+      --panel-border: rgba(255, 209, 102, 0.55);
+      --gold: #ffd166;
+      --gold-bright: #ffe89e;
+      --crimson: #e63956;
+      --crimson-dark: #a61c38;
+      --cyan: #5ce1e6;
+      --emerald: #38d996;
+      --text-main: #fff8ea;
+      --text-muted: #c8bfe8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-night);
+      font-family: 'VarelaRound', sans-serif;
+      color: var(--text-main);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlay root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: auto;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 42%, rgba(28, 17, 64, 0.35), rgba(10, 6, 28, 0.78));
+      padding: 20px;
+      text-align: center;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(28, 18, 66, 0.92), rgba(16, 11, 42, 0.94));
+      border: 2.5px solid var(--gold);
+      border-radius: 22px;
+      padding: 24px 28px 22px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 28px rgba(255, 209, 102, 0.22);
+    }
+
+    .title-badge {
+      display: inline-block;
+      font-size: 13px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: rgba(255, 209, 102, 0.14);
+      border: 1px solid rgba(255, 209, 102, 0.45);
+      border-radius: 999px;
+      padding: 4px 14px;
+      margin-bottom: 8px;
+    }
+
+    .title-heading {
+      font-family: 'LilitaOne', cursive;
+      font-size: clamp(34px, 5.5vw, 52px);
+      line-height: 1.05;
+      margin: 0 0 8px;
+      color: var(--gold-bright);
+      text-shadow: 0 4px 0 #4d194d, 0 8px 20px rgba(0, 0, 0, 0.6);
+      letter-spacing: 0.5px;
+    }
+
+    .title-subtitle {
+      font-size: clamp(14px, 2vw, 16px);
+      color: var(--text-muted);
+      margin: 0 0 18px;
+      line-height: 1.4;
+    }
+
+    .title-steps {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .title-step {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.35;
+    }
+
+    .title-step strong {
+      display: block;
+      color: var(--gold);
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+
+    .btn-primary {
+      font-family: 'LilitaOne', cursive;
+      font-size: 22px;
+      letter-spacing: 0.8px;
+      color: #230d19;
+      background: linear-gradient(180deg, #ffe28a 0%, #ffb703 100%);
+      border: 2px solid #fff3c4;
+      border-radius: 14px;
+      padding: 12px 34px;
+      min-height: 48px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #b5651d, 0 10px 24px rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.07);
+    }
+
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #b5651d, 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    .hud-value {
+      font-family: 'LilitaOne', cursive;
+      font-size: 19px;
+      color: var(--gold-bright);
+      line-height: 1.1;
+    }
+
+    /* Center Target Fraction Banner */
+    #target-banner {
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(46, 20, 82, 0.94), rgba(24, 13, 52, 0.94));
+      border: 2px solid var(--gold);
+      border-radius: 18px;
+      padding: 6px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 209, 102, 0.25);
+    }
+
+    .target-text-col {
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+    }
+
+    .target-kicker {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .target-prompt {
+      font-size: 14px;
+      color: var(--text-main);
+      line-height: 1.25;
+      max-width: 240px;
+    }
+
+    .fraction-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 52px;
+      padding: 4px 10px;
+      background: rgba(255, 209, 102, 0.14);
+      border: 1.5px solid rgba(255, 209, 102, 0.65);
+      border-radius: 12px;
+    }
+
+    .fraction-num, .fraction-den {
+      font-family: 'LilitaOne', cursive;
+      font-size: 26px;
+      line-height: 0.95;
+      color: var(--gold-bright);
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
+    }
+
+    .fraction-bar {
+      width: 30px;
+      height: 3px;
+      background: var(--gold);
+      border-radius: 2px;
+      margin: 3px 0;
+    }
+
+    /* Icon buttons */
+    .btn-icon {
+      pointer-events: auto;
+      min-width: 44px;
+      min-height: 44px;
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 12px;
+      color: var(--gold-bright);
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 6px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .btn-icon:hover {
+      background: rgba(45, 28, 92, 0.92);
+    }
+
+    .btn-icon:active {
+      transform: scale(0.96);
+    }
+
+    /* Pole Selector Pill */
+    #pole-btn {
+      border-color: rgba(92, 225, 230, 0.6);
+      color: var(--cyan);
+    }
+
+    .pole-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Feedback Toast (positioned cleanly below top bar, never overlapping wire) */
+    #feedback-toast {
+      pointer-events: none;
+      align-self: center;
+      margin-top: 6px;
+      max-width: 600px;
+      padding: 8px 18px;
+      border-radius: 14px;
+      font-size: 14.5px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.3;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #feedback-toast.toast-info {
+      background: rgba(24, 18, 62, 0.92);
+      border: 1.5px solid var(--cyan);
+      color: #e6fbff;
+    }
+
+    #feedback-toast.toast-error {
+      background: rgba(88, 18, 38, 0.94);
+      border: 2px solid #ff758f;
+      color: #ffe5ec;
+    }
+
+    #feedback-toast.toast-success {
+      background: rgba(14, 72, 54, 0.94);
+      border: 2px solid var(--emerald);
+      color: #e3fff3;
+    }
+
+    /* Bottom Action Dock */
+    #hud-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .dock-panel {
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(28, 18, 66, 0.92), rgba(15, 10, 40, 0.95));
+      border: 2px solid var(--panel-border);
+      border-radius: 18px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .step-block {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--gold);
+      color: #210e2b;
+      font-family: 'LilitaOne', cursive;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .step-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .step-title {
+      font-size: 12px;
+      color: var(--gold);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .step-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 3px;
+    }
+
+    .btn-step {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 9px;
+      border: 1.5px solid rgba(255, 209, 102, 0.55);
+      background: rgba(64, 34, 118, 0.9);
+      color: var(--gold-bright);
+      font-family: 'LilitaOne', cursive;
+      font-size: 22px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+
+    .btn-step:hover:not(:disabled) {
+      background: rgba(94, 52, 168, 0.95);
+    }
+
+    .btn-step:active:not(:disabled) {
+      transform: scale(0.93);
+    }
+
+    .btn-step:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .stepper-val {
+      font-family: 'LilitaOne', cursive;
+      font-size: 22px;
+      min-width: 42px;
+      text-align: center;
+      color: #fff;
+    }
+
+    .dock-divider {
+      width: 1.5px;
+      height: 36px;
+      background: rgba(255, 209, 102, 0.28);
+    }
+
+    #walk-btn {
+      font-family: 'LilitaOne', cursive;
+      font-size: 19px;
+      letter-spacing: 0.5px;
+      min-height: 46px;
+      padding: 8px 22px;
+      border-radius: 13px;
+      border: 2px solid #ffe8a3;
+      background: linear-gradient(180deg, #ff5d73 0%, #c9184a 100%);
+      color: #fff8ea;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #7a0d2d, 0 6px 16px rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s ease, filter 0.15s ease;
+      white-space: nowrap;
+    }
+
+    #walk-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    #walk-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #7a0d2d;
+    }
+
+    #walk-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Modal / Celebration Card (Pole Unlock or Campaign Complete) */
+    #modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      pointer-events: auto;
+      background: rgba(10, 6, 26, 0.68);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      max-width: 460px;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(36, 20, 82, 0.96), rgba(18, 12, 46, 0.97));
+      border: 2.5px solid var(--gold);
+      border-radius: 20px;
+      padding: 22px 24px;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 28px rgba(255, 209, 102, 0.3);
+    }
+
+    .modal-kicker {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .modal-title {
+      font-family: 'LilitaOne', cursive;
+      font-size: 32px;
+      color: var(--gold-bright);
+      margin: 0 0 8px;
+      text-shadow: 0 3px 0 #4a154b;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      color: var(--text-main);
+      line-height: 1.45;
+      margin: 0 0 18px;
+    }
+
+    .pole-preview-bar {
+      height: 14px;
+      width: 78%;
+      margin: 0 auto 16px;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 20px currentColor;
+    }
+
+    /* Compact Phone Landscape Adjustments (e.g. 844x390) */
+    @media (max-height: 460px), (max-width: 860px) {
+      #ui-root {
+        padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+      }
+      .hud-pill {
+        padding: 4px 9px;
+        border-radius: 10px;
+      }
+      .hud-value {
+        font-size: 16px;
+      }
+      #target-banner {
+        padding: 4px 12px;
+        gap: 10px;
+      }
+      .target-prompt {
+        font-size: 12.5px;
+        max-width: 175px;
+      }
+      .fraction-num, .fraction-den {
+        font-size: 20px;
+      }
+      .fraction-badge {
+        min-width: 40px;
+        padding: 2px 7px;
+      }
+      .dock-panel {
+        padding: 5px 10px;
+        gap: 8px;
+        border-radius: 14px;
+      }
+      .step-desc {
+        display: none;
+      }
+      .btn-step {
+        min-width: 44px;
+        min-height: 44px;
+        font-size: 19px;
+      }
+      .stepper-val {
+        font-size: 18px;
+        min-width: 34px;
+      }
+      #walk-btn {
+        font-size: 16px;
+        padding: 6px 14px;
+        min-height: 44px;
+      }
+      .title-card {
+        padding: 14px 18px;
+      }
+      .title-steps {
+        margin-bottom: 12px;
+        gap: 8px;
+      }
+      .title-step {
+        padding: 7px 9px;
+        font-size: 12px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay (over live animated world) -->
+  <div id="title-overlay" role="dialog" aria-label="Fraction Line Tightrope Title">
+    <div class="title-card">
+      <div class="title-badge">Grade 3 Math • Fractions on a Number Line</div>
+      <h1 class="title-heading">Fraction Line Tightrope</h1>
+      <p class="title-subtitle">Split the high-wire into equal parts and lock the safety peg at the exact fraction before the acrobat crosses!</p>
+      <div class="title-steps">
+        <div class="title-step">
+          <strong>1. Split Each Whole</strong>
+          Match the bottom number (denominator) to divide each whole into equal parts.
+        </div>
+        <div class="title-step">
+          <strong>2. Lock Safety Peg</strong>
+          Slide or tap the peg to the top number's tick (numerator), then Walk!
+        </div>
+      </div>
+      <button id="start-btn" class="btn-primary" type="button">Step Onto the Wire</button>
+    </div>
+  </div>
+
+  <!-- Gameplay HUD Overlay -->
+  <div id="ui-root" class="hidden">
+    <div id="hud-top-stack" style="display:flex; flex-direction:column; align-items:center; width:100%;">
+    <div id="hud-top">
+      <div class="hud-group" style="margin-left: 44px;">
+        <div class="hud-pill">
+          <div>
+            <div class="hud-label">Round</div>
+            <div class="hud-value" id="hud-level">1 / 12</div>
+          </div>
+        </div>
+        <div class="hud-pill">
+          <div>
+            <div class="hud-label">Score</div>
+            <div class="hud-value" id="hud-score">0</div>
+          </div>
+        </div>
+        <div class="hud-pill">
+          <div>
+            <div class="hud-label">Streak</div>
+            <div class="hud-value" id="hud-streak">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="target-banner">
+        <div class="target-text-col">
+          <span class="target-kicker" id="hud-span-tag">0 to 1 Wire</span>
+          <span class="target-prompt" id="hud-prompt">Place the safety peg at</span>
+        </div>
+        <div class="fraction-badge" aria-live="polite">
+          <span class="fraction-num" id="hud-target-num">1</span>
+          <span class="fraction-bar"></span>
+          <span class="fraction-den" id="hud-target-den">2</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button id="pole-btn" class="btn-icon" type="button" title="Switch Balance Pole">
+          <span class="pole-swatch" id="pole-swatch"></span>
+          <span id="pole-name">Golden Pole</span>
+        </button>
+        <button id="mute-btn" class="btn-icon" type="button" aria-label="Toggle Sound">Sound On</button>
+      </div>
+    </div>
+
+    <div id="feedback-toast" class="toast-info hidden" role="status" aria-live="polite"></div>
+    </div>
+
+    <div id="hud-bottom">
+      <div class="dock-panel">
+        <div class="step-block">
+          <span class="step-tag">1</span>
+          <div class="step-info">
+            <span class="step-title">Parts per Whole</span>
+            <span class="step-desc">Equal intervals</span>
+          </div>
+          <div class="stepper">
+            <button id="part-dec" class="btn-step" type="button" aria-label="Fewer parts">−</button>
+            <span class="stepper-val" id="part-val">1</span>
+            <button id="part-inc" class="btn-step" type="button" aria-label="More parts">+</button>
+          </div>
+        </div>
+
+        <div class="dock-divider"></div>
+
+        <div class="step-block">
+          <span class="step-tag">2</span>
+          <div class="step-info">
+            <span class="step-title">Peg Position</span>
+            <span class="step-desc" id="peg-hint">Drag peg or tap ticks</span>
+          </div>
+          <div class="stepper">
+            <button id="peg-dec" class="btn-step" type="button" aria-label="Move peg left">‹</button>
+            <span class="stepper-val" id="peg-val">0/1</span>
+            <button id="peg-inc" class="btn-step" type="button" aria-label="Move peg right">›</button>
+          </div>
+        </div>
+
+        <div class="dock-divider"></div>
+
+        <button id="walk-btn" type="button">Hammer &amp; Walk!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Overlay (Pole Unlock / Victory) -->
+  <div id="modal-overlay" class="hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-kicker" id="modal-kicker">New Trick Pole Unlocked!</div>
+      <h2 class="modal-title" id="modal-title">Neon Star Pole</h2>
+      <div class="pole-preview-bar" id="modal-pole-bar"></div>
+      <p class="modal-body" id="modal-body">You mastered halves, thirds, and fourths!</p>
+      <button id="modal-btn" class="btn-primary" type="button">Next Round</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
