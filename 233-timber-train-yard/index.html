@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Timber Train Yard</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-dark: #1b222a;
+      --plate-bg: rgba(25, 31, 38, 0.9);
+      --plate-border: #8c6239;
+      --amber: #f5b041;
+      --amber-bright: #ffd166;
+      --timber: #d99b52;
+      --rust: #c84b31;
+      --emerald: #48c774;
+      --slate: #a8b8c8;
+      --cream: #f8f1e5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-dark);
+      font-family: 'VarelaRound', system-ui, sans-serif;
+      color: var(--cream);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* HUD Overlay Layer */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    /* Top HUD Bar */
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .hud-plate {
+      background: var(--plate-bg);
+      border: 2px solid var(--plate-border);
+      border-radius: 10px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 224, 178, 0.14);
+      padding: 8px 14px;
+      pointer-events: auto;
+    }
+
+    .hud-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 156px;
+    }
+
+    .shift-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+      color: var(--amber-bright);
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      color: var(--cream);
+    }
+
+    .lives-hearts {
+      color: #f25c54;
+      letter-spacing: 2px;
+    }
+
+    /* Center Manifest / Bridge Weight Tag Card */
+    .manifest-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 8px 18px;
+      border-width: 2.5px;
+      border-color: var(--amber);
+      transition: border-color 0.2s, background-color 0.2s, transform 0.15s;
+      max-width: 560px;
+    }
+
+    .manifest-card.flash-error {
+      border-color: #ff4d4f;
+      background: rgba(110, 22, 22, 0.94);
+      animation: shake-card 0.35s ease;
+    }
+
+    .manifest-card.flash-success {
+      border-color: var(--emerald);
+      background: rgba(20, 74, 42, 0.94);
+    }
+
+    @keyframes shake-card {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      45% { transform: translateX(7px); }
+      70% { transform: translateX(-4px); }
+    }
+
+    .manifest-mode-badge {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: #b5651d;
+      color: #fff8ec;
+      display: inline-block;
+      margin-bottom: 3px;
+    }
+
+    .manifest-mode-badge.unpack {
+      background: #2f6690;
+    }
+
+    .manifest-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 14px;
+      color: var(--slate);
+      line-height: 1.2;
+    }
+
+    .manifest-target-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(12, 16, 22, 0.72);
+      border: 1.5px solid rgba(245, 176, 65, 0.45);
+      border-radius: 8px;
+      padding: 5px 12px;
+    }
+
+    .fraction-display {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'SpaceMono', monospace;
+      color: var(--amber-bright);
+      font-weight: 700;
+    }
+
+    .frac-whole {
+      font-size: 26px;
+      line-height: 1;
+    }
+
+    .frac-stack {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.05;
+      font-size: 16px;
+    }
+
+    .frac-bar {
+      width: 100%;
+      min-width: 18px;
+      height: 2px;
+      background: currentColor;
+      margin: 2px 0;
+    }
+
+    .manifest-arrow {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 18px;
+      color: var(--slate);
+    }
+
+    .manifest-current {
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      color: var(--cream);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .manifest-current-label {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 11px;
+      color: var(--slate);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .manifest-current .fraction-display {
+      color: #8be9fd;
+    }
+
+    .manifest-current.exact .fraction-display {
+      color: var(--emerald);
+    }
+
+    .timer-pill {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(200, 75, 49, 0.25);
+      border: 1.5px solid #e76f51;
+      color: #ffd166;
+    }
+
+    .timer-pill.visible {
+      display: inline-flex;
+    }
+
+    .timer-pill.urgent {
+      background: rgba(220, 40, 40, 0.5);
+      color: #ffffff;
+    }
+
+    /* Right HUD Controls */
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.4px;
+      color: var(--cream);
+      background: var(--plate-bg);
+      border: 2px solid var(--plate-border);
+      border-radius: 9px;
+      padding: 8px 12px;
+      min-height: 44px;
+      min-width: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s, border-color 0.15s, background-color 0.15s;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--amber);
+      background: rgba(45, 52, 62, 0.95);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hud-btn.active-lamp {
+      border-color: var(--amber-bright);
+      background: rgba(140, 92, 24, 0.88);
+      color: #fff8dc;
+    }
+
+    /* Bottom Bar: Challenge Banner, Hint Toast & Dispatch CTA */
+    .hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .weather-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--cream);
+      padding: 8px 14px;
+      max-width: 360px;
+    }
+
+    .weather-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--amber);
+      flex-shrink: 0;
+    }
+
+    .hint-toast {
+      pointer-events: none;
+      background: rgba(24, 29, 36, 0.94);
+      border: 2px solid var(--amber);
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 14px;
+      color: var(--cream);
+      text-align: center;
+      max-width: 480px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .hint-toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hint-toast.error {
+      border-color: #ff5c5c;
+      background: rgba(95, 20, 20, 0.95);
+    }
+
+    .hint-toast.success {
+      border-color: var(--emerald);
+      background: rgba(20, 68, 38, 0.95);
+    }
+
+    .dispatch-btn {
+      pointer-events: auto;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 17px;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: #1c150c;
+      background: linear-gradient(180deg, #ffd166 0%, #e0912a 100%);
+      border: 2.5px solid #fff0c2;
+      border-radius: 11px;
+      padding: 10px 20px;
+      min-height: 48px;
+      cursor: pointer;
+      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.55);
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .dispatch-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .dispatch-btn:active {
+      transform: scale(0.96);
+    }
+
+    .dispatch-btn.ready {
+      background: linear-gradient(180deg, #62e38f 0%, #2d9e58 100%);
+      border-color: #d8ffe5;
+      color: #092613;
+      animation: pulse-ready 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-ready {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(72, 199, 116, 0.55), 0 5px 16px rgba(0, 0, 0, 0.5); }
+      50% { box-shadow: 0 0 0 10px rgba(72, 199, 116, 0), 0 5px 16px rgba(0, 0, 0, 0.5); }
+    }
+
+    /* Fullscreen Overlays (Title, Shift Summary, Game Over) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(16, 22, 28, 0.58) 0%, rgba(10, 14, 18, 0.84) 100%);
+      padding: 20px;
+      transition: opacity 0.25s;
+    }
+
+    .overlay-backdrop.hidden {
+      display: none;
+    }
+
+    .overlay-card {
+      background: linear-gradient(180deg, rgba(33, 41, 50, 0.96) 0%, rgba(22, 28, 34, 0.98) 100%);
+      border: 3px solid var(--amber);
+      border-radius: 16px;
+      padding: 26px 32px;
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 220, 160, 0.2);
+    }
+
+    .title-eyebrow {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--timber);
+      margin-bottom: 6px;
+    }
+
+    .title-main {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 1.05;
+      color: var(--amber-bright);
+      text-shadow: 0 3px 0 #5b3410, 0 6px 18px rgba(0, 0, 0, 0.65);
+      margin-bottom: 12px;
+    }
+
+    .title-sub {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--cream);
+      margin-bottom: 18px;
+    }
+
+    .title-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .title-pill {
+      background: rgba(14, 18, 24, 0.72);
+      border: 1.5px solid rgba(140, 98, 57, 0.85);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 13px;
+      color: #e9d8be;
+    }
+
+    .primary-cta {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 20px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #1d1408;
+      background: linear-gradient(180deg, #ffd166 0%, #df8c24 100%);
+      border: 2.5px solid #fff2cc;
+      border-radius: 12px;
+      padding: 13px 34px;
+      min-height: 52px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .primary-cta:hover {
+      filter: brightness(1.07);
+    }
+
+    .primary-cta:active {
+      transform: scale(0.96);
+    }
+
+    .secondary-cta {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 16px;
+      color: var(--cream);
+      background: rgba(45, 56, 68, 0.9);
+      border: 2px solid var(--slate);
+      border-radius: 10px;
+      padding: 10px 22px;
+      min-height: 46px;
+      cursor: pointer;
+      margin-left: 10px;
+    }
+
+    .best-record {
+      margin-top: 12px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      color: var(--slate);
+    }
+
+    .modal-stats {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin: 14px 0 20px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 16px;
+    }
+
+    .modal-stat-item span {
+      display: block;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 12px;
+      color: var(--slate);
+      margin-bottom: 2px;
+    }
+
+    /* Compact Phone Landscape Adjustments (844x390 and smaller) */
+    @media (max-width: 900px), (max-height: 460px) {
+      #ui-layer {
+        padding: 8px 12px;
+      }
+      .hud-plate {
+        padding: 5px 10px;
+      }
+      .hud-left {
+        min-width: 124px;
+      }
+      .shift-row {
+        font-size: 13px;
+      }
+      .stat-row {
+        font-size: 12px;
+        gap: 8px;
+      }
+      .manifest-card {
+        gap: 10px;
+        padding: 5px 12px;
+      }
+      .frac-whole {
+        font-size: 20px;
+      }
+      .frac-stack {
+        font-size: 13px;
+      }
+      .hud-btn {
+        font-size: 12px;
+        padding: 6px 10px;
+        min-height: 40px;
+      }
+      .weather-badge {
+        font-size: 12px;
+        padding: 6px 10px;
+      }
+      .dispatch-btn {
+        font-size: 14px;
+        padding: 8px 14px;
+        min-height: 44px;
+      }
+      .overlay-card {
+        padding: 16px 22px;
+      }
+      .title-sub {
+        font-size: 14px;
+        margin-bottom: 12px;
+      }
+      .title-pills {
+        margin-bottom: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer" style="display: none;">
+    <div class="hud-top">
+      <div class="hud-plate hud-left">
+        <div class="shift-row">
+          <span id="hud-shift">SHIFT 1 / 8</span>
+        </div>
+        <div class="stat-row">
+          <span id="hud-score">SCORE 0</span>
+          <span id="hud-lives" class="lives-hearts" aria-label="Lives">♥♥♥</span>
+        </div>
+      </div>
+
+      <div id="manifest-card" class="hud-plate manifest-card">
+        <div>
+          <div id="manifest-mode" class="manifest-mode-badge">PACK MANIFEST</div>
+          <div id="manifest-subtitle" class="manifest-title">Load loose planks onto flatbeds</div>
+        </div>
+        <div class="manifest-target-box">
+          <div id="manifest-target" class="fraction-display"></div>
+          <div class="manifest-arrow">→</div>
+          <div id="manifest-current-wrap" class="manifest-current">
+            <span id="manifest-current-label" class="manifest-current-label">TRAIN</span>
+            <div id="manifest-current" class="fraction-display"></div>
+          </div>
+        </div>
+        <div id="timer-pill" class="timer-pill">⏱ <span id="timer-val">45s</span></div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-lamp" class="hud-btn" type="button" title="Toggle Yard Lamps (L)">💡 Lamps</button>
+        <button id="btn-reset" class="hud-btn" type="button" title="Reset Shift (R)">↺ Reset</button>
+        <button id="btn-mute" class="hud-btn" type="button" title="Toggle Audio (M)">🔊</button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="weather-badge" class="hud-plate weather-badge">
+        <span id="weather-dot" class="weather-dot"></span>
+        <span id="weather-text">Clear Morning Yard</span>
+      </div>
+
+      <div id="hint-toast" class="hint-toast" role="status" aria-live="polite"></div>
+
+      <button id="btn-dispatch" class="dispatch-btn" type="button">Pull Signal</button>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="overlay-card">
+      <div class="title-eyebrow">Grade 4 Fraction Freight Operations</div>
+      <h1 class="title-main">TIMBER TRAIN YARD</h1>
+      <p class="title-sub">
+        Pack loose fractional timber planks into full flatbed railcars to form mixed numbers, or unpack coupled trains back to loose dock planks to clear the bridge weight tag.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill" id="ctrl-hint-1">Click or Drag Planks</span>
+        <span class="title-pill">Full Cars Auto-Couple</span>
+        <span class="title-pill">Pull Signal on Exact Match</span>
+      </div>
+      <button id="btn-start" class="primary-cta" type="button">Start Shift</button>
+      <div id="title-best" class="best-record"></div>
+    </div>
+  </div>
+
+  <!-- Victory / Game Over Modal -->
+  <div id="end-overlay" class="overlay-backdrop hidden">
+    <div class="overlay-card">
+      <div id="end-eyebrow" class="title-eyebrow">SHIFT REPORT</div>
+      <h2 id="end-title" class="title-main">ALL SHIFTS CLEARED!</h2>
+      <p id="end-sub" class="title-sub">Every timber manifest arrived on schedule.</p>
+      <div class="modal-stats">
+        <div class="modal-stat-item">
+          <span>SCORE</span>
+          <strong id="end-score">0</strong>
+        </div>
+        <div class="modal-stat-item">
+          <span>SHIFTS CLEARED</span>
+          <strong id="end-shifts">0</strong>
+        </div>
+        <div class="modal-stat-item">
+          <span>BEST SCORE</span>
+          <strong id="end-best">0</strong>
+        </div>
+      </div>
+      <div>
+        <button id="btn-end-primary" class="primary-cta" type="button">Play Again</button>
+        <button id="btn-end-secondary" class="secondary-cta" type="button" style="display: none;">Endless Yard</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

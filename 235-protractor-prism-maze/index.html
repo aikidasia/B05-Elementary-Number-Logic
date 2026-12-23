@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Protractor Prism Maze</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #1a120b;
+      --panel-bg: rgba(31, 21, 13, 0.9);
+      --panel-border: rgba(232, 186, 98, 0.55);
+      --gold: #f4c864;
+      --gold-bright: #ffe69a;
+      --sand: #f4e6cc;
+      --sand-muted: #cbb693;
+      --teal: #3ed6c2;
+      --acute: #f5a623;
+      --right: #38d39f;
+      --obtuse: #c084fc;
+      --danger: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      font-family: 'VarelaRound', system-ui, -apple-system, sans-serif;
+      color: var(--sand);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Fullscreen UI overlay container */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top))
+               max(14px, env(safe-area-inset-right))
+               max(12px, env(safe-area-inset-bottom))
+               max(14px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Title Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 42%, rgba(28, 18, 10, 0.42) 0%, rgba(16, 10, 6, 0.84) 100%);
+      transition: opacity 0.3s ease;
+    }
+
+    #title-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .title-card {
+      pointer-events: auto;
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      background: linear-gradient(165deg, rgba(42, 28, 17, 0.92), rgba(24, 15, 9, 0.94));
+      border: 2px solid var(--panel-border);
+      border-radius: 20px;
+      padding: 28px 28px 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 232, 170, 0.22);
+    }
+
+    .title-eyebrow {
+      font-size: 13px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 6px;
+    }
+
+    .title-heading {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 1.08;
+      margin: 0 0 10px;
+      color: var(--gold-bright);
+      text-shadow: 0 3px 16px rgba(244, 200, 100, 0.35), 0 2px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    .title-sub {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--sand);
+      margin: 0 0 18px;
+    }
+
+    .angle-legend-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .badge-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 13px;
+      background: rgba(15, 10, 6, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot.acute { background: var(--acute); box-shadow: 0 0 8px var(--acute); }
+    .dot.right { background: var(--right); box-shadow: 0 0 8px var(--right); }
+    .dot.obtuse { background: var(--obtuse); box-shadow: 0 0 8px var(--obtuse); }
+
+    .btn-primary {
+      appearance: none;
+      border: 2px solid #ffe7a3;
+      background: linear-gradient(180deg, #f7cf68 0%, #c98622 100%);
+      color: #201205;
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 20px;
+      padding: 12px 34px;
+      border-radius: 999px;
+      cursor: pointer;
+      min-height: 48px;
+      box-shadow: 0 6px 22px rgba(244, 184, 64, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover { filter: brightness(1.07); transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(1px) scale(0.98); }
+    .btn-primary:disabled { opacity: 0.5; cursor: default; transform: none; }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--sand);
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      min-height: 40px;
+      min-width: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.1s ease;
+    }
+
+    .btn-secondary:hover { background: rgba(54, 37, 22, 0.95); border-color: var(--gold); }
+    .btn-secondary:active { transform: scale(0.96); }
+
+    /* Top HUD */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    #hud-top.hidden, #hud-bottom.hidden {
+      display: none;
+    }
+
+    .hud-chamber-box {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 8px 14px;
+      max-width: 420px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-chamber-title {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 18px;
+      line-height: 1.15;
+      color: var(--gold-bright);
+      margin: 0;
+    }
+
+    .hud-chamber-goal {
+      font-size: 13px;
+      color: var(--sand-muted);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .hud-right-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .hud-ref-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .hud-ref-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    /* Center Hint Toast */
+    #hint-toast {
+      align-self: center;
+      background: rgba(24, 15, 8, 0.93);
+      border: 1px solid var(--gold);
+      border-radius: 12px;
+      padding: 8px 16px;
+      font-size: 14px;
+      color: var(--gold-bright);
+      text-align: center;
+      max-width: 540px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      pointer-events: none;
+    }
+
+    #hint-toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Bottom Control Dock */
+    #hud-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .control-dock {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 8px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    .angle-readout {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      background: rgba(12, 8, 5, 0.7);
+      border: 1px solid rgba(244, 200, 100, 0.3);
+      min-width: 158px;
+      justify-content: center;
+    }
+
+    .angle-deg {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 24px;
+      color: var(--gold-bright);
+      min-width: 56px;
+      text-align: right;
+    }
+
+    .angle-class-tag {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 6px;
+      color: #160e07;
+    }
+    .angle-class-tag.acute { background: var(--acute); }
+    .angle-class-tag.right { background: var(--right); }
+    .angle-class-tag.obtuse { background: var(--obtuse); }
+    .angle-class-tag.straight { background: #60a5fa; }
+
+    .step-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-step {
+      appearance: none;
+      border: 1px solid rgba(244, 200, 100, 0.45);
+      background: rgba(52, 35, 20, 0.9);
+      color: var(--gold-bright);
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      padding: 0 10px;
+      min-width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.1s ease, transform 0.08s ease;
+    }
+
+    .btn-step:hover { background: rgba(82, 56, 30, 0.95); }
+    .btn-step:active { transform: scale(0.95); }
+
+    .btn-fire {
+      appearance: none;
+      border: 2px solid #fff0b8;
+      background: linear-gradient(180deg, #ffda73 0%, #d4841c 100%);
+      color: #1e1104;
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 17px;
+      padding: 0 20px;
+      height: 44px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(255, 198, 72, 0.4);
+      transition: transform 0.1s ease, filter 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn-fire:hover { filter: brightness(1.08); }
+    .btn-fire:active { transform: scale(0.97); }
+
+    /* Modals (Chamber Complete & Level Select) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(14, 9, 5, 0.78);
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      pointer-events: auto;
+      background: linear-gradient(170deg, rgba(44, 30, 18, 0.97), rgba(24, 15, 9, 0.98));
+      border: 2px solid var(--panel-border);
+      border-radius: 18px;
+      padding: 24px 26px;
+      max-width: 520px;
+      width: 100%;
+      max-height: 88dvh;
+      overflow-y: auto;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-title {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 28px;
+      color: var(--gold-bright);
+      margin: 0 0 8px;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      color: var(--sand);
+      line-height: 1.45;
+      margin: 0 0 18px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0 18px;
+      text-align: left;
+    }
+
+    .level-btn {
+      appearance: none;
+      border: 1px solid rgba(244, 200, 100, 0.35);
+      background: rgba(20, 13, 8, 0.85);
+      color: var(--sand);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .level-btn:hover {
+      border-color: var(--gold-bright);
+      background: rgba(54, 36, 20, 0.9);
+    }
+
+    .level-btn.active {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 1px var(--teal);
+    }
+
+    .level-btn.completed {
+      border-color: var(--right);
+    }
+
+    .level-btn-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 15px;
+      color: var(--gold-bright);
+    }
+
+    .level-btn-skill {
+      font-size: 12px;
+      color: var(--sand-muted);
+    }
+
+    /* Compact phone landscape adjustments */
+    @media (max-height: 460px), (max-width: 860px) {
+      .hud-ref-pill { display: none; }
+      .hud-chamber-box { padding: 6px 10px; max-width: 280px; }
+      .hud-chamber-title { font-size: 15px; }
+      .hud-chamber-goal { font-size: 12px; }
+      .control-dock { padding: 6px 10px; gap: 6px; }
+      .angle-readout { min-width: 132px; padding: 3px 8px; }
+      .angle-deg { font-size: 20px; min-width: 46px; }
+      .btn-step { min-width: 40px; height: 40px; font-size: 13px; padding: 0 7px; }
+      .btn-fire { height: 40px; font-size: 15px; padding: 0 14px; }
+      .title-card { padding: 18px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-eyebrow">Grade 4 Geometry Observatory</div>
+      <h1 class="title-heading">Protractor Prism Maze</h1>
+      <p class="title-sub">
+        Align the brass protractor over each temple mirror, measure acute, right, obtuse, and additive angles, and guide the sunbeam to awaken the crystal receivers.
+      </p>
+      <div class="angle-legend-row">
+        <span class="badge-chip"><span class="dot acute"></span>Acute &lt; 90°</span>
+        <span class="badge-chip"><span class="dot right"></span>Right = 90°</span>
+        <span class="badge-chip"><span class="dot obtuse"></span>Obtuse &gt; 90°</span>
+      </div>
+      <button id="btn-start" class="btn-primary" disabled>Enter Observatory</button>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="ui-root">
+    <div id="hud-top" class="hidden">
+      <div class="hud-chamber-box interactive">
+        <h2 id="hud-chamber-title" class="hud-chamber-title">Chamber I: The Acute Alcove</h2>
+        <div id="hud-chamber-goal" class="hud-chamber-goal">Measure an acute angle (&lt; 90°) to hit the crystal.</div>
+      </div>
+
+      <div class="hud-right-group">
+        <div class="hud-ref-pill">
+          <span class="hud-ref-item"><span class="dot acute"></span>Acute &lt;90°</span>
+          <span class="hud-ref-item"><span class="dot right"></span>Right =90°</span>
+          <span class="hud-ref-item"><span class="dot obtuse"></span>Obtuse &gt;90°</span>
+        </div>
+        <button id="btn-chambers" class="btn-secondary interactive" aria-label="Choose Chamber">Chambers</button>
+        <button id="btn-mute" class="btn-secondary interactive" aria-label="Toggle Sound">Sound: On</button>
+      </div>
+    </div>
+
+    <div id="hint-toast"></div>
+
+    <div id="hud-bottom" class="hidden">
+      <div class="control-dock">
+        <div class="angle-readout" title="Measured angle at selected mirror">
+          <span id="angle-deg" class="angle-deg">45°</span>
+          <span id="angle-class" class="angle-class-tag acute">Acute</span>
+        </div>
+        <div class="step-group">
+          <button id="btn-minus-5" class="btn-step" aria-label="Decrease angle by 5 degrees">-5°</button>
+          <button id="btn-minus-1" class="btn-step" aria-label="Decrease angle by 1 degree">-1°</button>
+          <button id="btn-plus-1" class="btn-step" aria-label="Increase angle by 1 degree">+1°</button>
+          <button id="btn-plus-5" class="btn-step" aria-label="Increase angle by 5 degrees">+5°</button>
+        </div>
+        <button id="btn-fire" class="btn-fire">Fire Sunbeam</button>
+        <button id="btn-reset" class="btn-secondary" aria-label="Reset Chamber">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chamber Complete Modal -->
+  <div id="win-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="title-eyebrow" id="win-eyebrow">Crystal Awakened</div>
+      <h2 class="modal-title" id="win-title">Chamber Complete!</h2>
+      <p class="modal-body" id="win-summary"></p>
+      <div class="modal-actions">
+        <button id="btn-replay" class="btn-secondary">Replay Chamber</button>
+        <button id="btn-next" class="btn-primary">Next Chamber</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chamber Select Modal -->
+  <div id="levels-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="title-eyebrow">Observatory Chambers</div>
+      <h2 class="modal-title">Select a Chamber</h2>
+      <div id="level-grid" class="level-grid"></div>
+      <div class="modal-actions">
+        <button id="btn-close-levels" class="btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

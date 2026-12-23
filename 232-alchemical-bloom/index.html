@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Alchemical Bloom — Fraction Comparison Scales</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #141c15;
+      --plate-bg: rgba(20, 28, 20, 0.84);
+      --plate-border: rgba(217, 174, 92, 0.65);
+      --gold: #f4cc6c;
+      --gold-dim: #c59843;
+      --emerald: #4de39a;
+      --emerald-deep: #1d6b47;
+      --amber: #f5a631;
+      --cream: #fcf5e3;
+      --muted: #cde0cd;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      font-family: 'Varela Round', system-ui, sans-serif;
+      color: var(--cream);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Fullscreen UI Overlay Layer */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(16px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(16px + var(--safe-left));
+      z-index: 10;
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    #hud-top.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      background: var(--plate-bg);
+      border: 1.5px solid var(--plate-border);
+      border-radius: 12px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 240, 190, 0.14);
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+    }
+
+    .hud-value {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--cream);
+      line-height: 1;
+    }
+
+    #hud-prompt {
+      background: var(--plate-bg);
+      border: 1.5px solid rgba(114, 224, 168, 0.45);
+      border-radius: 14px;
+      padding: 7px 14px;
+      font-size: 14px;
+      color: var(--cream);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      text-align: center;
+      max-width: 440px;
+    }
+
+    #hud-prompt strong {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      min-width: 44px;
+      min-height: 44px;
+      background: var(--plate-bg);
+      border: 1.5px solid var(--plate-border);
+      border-radius: 12px;
+      color: var(--gold);
+      font-size: 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 10px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .icon-btn:hover {
+      background: rgba(38, 52, 36, 0.92);
+      border-color: var(--gold);
+    }
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Center Status Toast (Bloom Celebration) */
+    #bloom-banner {
+      position: fixed;
+      top: calc(74px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) scale(0.92);
+      background: linear-gradient(135deg, rgba(22, 54, 34, 0.95), rgba(38, 44, 18, 0.95));
+      border: 2px solid var(--gold);
+      border-radius: 16px;
+      padding: 10px 22px;
+      text-align: center;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 24px rgba(244, 204, 108, 0.32);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 15;
+    }
+    #bloom-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+    #bloom-banner .banner-title {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 24px;
+      color: var(--gold);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+      line-height: 1.15;
+    }
+    #bloom-banner .banner-sub {
+      font-size: 13px;
+      color: var(--emerald);
+      margin-top: 2px;
+    }
+
+    /* Common-Denominator Bar Comparison Hint Card (on Shelf Tilt) */
+    #hint-card {
+      position: fixed;
+      top: calc(56px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      width: min(490px, calc(100vw - 32px));
+      background: rgba(22, 24, 18, 0.94);
+      border: 2px solid var(--amber);
+      border-radius: 14px;
+      padding: 9px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), 0 0 20px rgba(245, 166, 49, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 16;
+    }
+    #hint-card.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+    .hint-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .hint-title {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 16px;
+      color: var(--amber);
+    }
+    .hint-close {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(245, 166, 49, 0.5);
+      color: var(--cream);
+      border-radius: 8px;
+      min-width: 32px;
+      min-height: 32px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .hint-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .hint-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .hint-frac-label {
+      min-width: 92px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 16px;
+      color: var(--cream);
+      text-align: right;
+      white-space: nowrap;
+    }
+    .hint-frac-label span {
+      color: var(--gold);
+    }
+    .hint-bar-track {
+      flex: 1;
+      height: 22px;
+      display: flex;
+      gap: 2px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(217, 174, 92, 0.4);
+      border-radius: 6px;
+      padding: 2px;
+    }
+    .hint-seg {
+      flex: 1;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .hint-seg.filled-amber {
+      background: linear-gradient(180deg, #ffcf66, #d98218);
+      box-shadow: 0 0 6px rgba(245, 166, 49, 0.5);
+    }
+    .hint-seg.filled-emerald {
+      background: linear-gradient(180deg, #6ef5b2, #1c9961);
+      box-shadow: 0 0 6px rgba(77, 227, 154, 0.5);
+    }
+    .hint-footer {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .hint-footer strong {
+      color: var(--gold);
+    }
+
+    /* Bottom Action Dock */
+    #hud-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    #hud-bottom.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tool-btn {
+      pointer-events: auto;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--plate-border);
+      background: var(--plate-bg);
+      color: var(--cream);
+      font-family: 'Varela Round', sans-serif;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .tool-btn:hover {
+      border-color: var(--gold);
+      background: rgba(34, 48, 34, 0.94);
+    }
+    .tool-btn:active {
+      transform: scale(0.96);
+    }
+    .tool-btn.active {
+      background: linear-gradient(180deg, rgba(40, 88, 62, 0.95), rgba(22, 54, 38, 0.95));
+      border-color: var(--emerald);
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(77, 227, 154, 0.38), 0 4px 14px rgba(0, 0, 0, 0.5);
+    }
+    .tool-btn .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+    .tool-btn.active .dot {
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    /* Grid Denominator Stepper */
+    #grid-stepper {
+      pointer-events: auto;
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: var(--plate-bg);
+      border: 1.5px solid rgba(77, 227, 154, 0.65);
+      border-radius: 12px;
+      padding: 3px 6px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+    #grid-stepper.visible {
+      display: inline-flex;
+    }
+    .step-btn {
+      min-width: 34px;
+      min-height: 36px;
+      border-radius: 8px;
+      border: 1px solid rgba(217, 174, 92, 0.5);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--gold);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .step-btn:hover {
+      background: rgba(244, 204, 108, 0.2);
+    }
+    #grid-den-label {
+      min-width: 58px;
+      text-align: center;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 15px;
+      color: var(--emerald);
+    }
+
+    /* Primary Brew & Bloom CTA */
+    #btn-check {
+      pointer-events: auto;
+      min-height: 46px;
+      padding: 10px 22px;
+      border-radius: 14px;
+      border: 2px solid #ffe08a;
+      background: linear-gradient(180deg, #39a86b 0%, #1d6b44 100%);
+      color: #fffdf5;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 0 18px rgba(77, 227, 154, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+    #btn-check:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), 0 0 24px rgba(244, 204, 108, 0.5);
+    }
+    #btn-check:active {
+      transform: scale(0.96);
+    }
+    #btn-check:disabled {
+      opacity: 0.55;
+      cursor: default;
+      filter: grayscale(0.25);
+    }
+
+    /* Title Overlay over Live Greenhouse */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(16, 26, 18, 0.28), rgba(10, 16, 12, 0.72));
+      z-index: 30;
+      pointer-events: auto;
+      padding: 20px;
+      transition: opacity 0.35s ease;
+    }
+    #title-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title-frame {
+      max-width: 520px;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(22, 33, 24, 0.92), rgba(16, 24, 18, 0.95));
+      border: 2px solid var(--gold);
+      border-radius: 22px;
+      padding: 26px 28px 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 36px rgba(244, 204, 108, 0.2), inset 0 1px 0 rgba(255, 240, 195, 0.2);
+    }
+    .title-eyebrow {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--emerald);
+      margin-bottom: 6px;
+    }
+    .title-heading {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: clamp(34px, 5vw, 48px);
+      line-height: 1.08;
+      margin: 0 0 10px;
+      color: var(--gold);
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.7);
+    }
+    .title-desc {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--cream);
+      margin: 0 0 20px;
+    }
+    .title-cta {
+      min-width: 200px;
+      min-height: 52px;
+      padding: 12px 28px;
+      border-radius: 14px;
+      border: 2px solid #ffe49c;
+      background: linear-gradient(180deg, #42b878 0%, #1f7248 100%);
+      color: #fffef8;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 22px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 24px rgba(77, 227, 154, 0.4);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .title-cta:hover {
+      filter: brightness(1.1);
+    }
+    .title-cta:active {
+      transform: scale(0.96);
+    }
+    .title-cta:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    /* Compact phone landscape adjustments */
+    @media (max-height: 460px), (max-width: 860px) {
+      #ui-layer {
+        padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(10px + var(--safe-left));
+      }
+      .hud-pill {
+        padding: 4px 10px;
+      }
+      .hud-value {
+        font-size: 16px;
+      }
+      #hud-prompt {
+        font-size: 12px;
+        padding: 5px 10px;
+        max-width: 300px;
+      }
+      .tool-btn {
+        font-size: 13px;
+        padding: 6px 11px;
+        min-height: 40px;
+      }
+      #btn-check {
+        font-size: 16px;
+        padding: 8px 16px;
+        min-height: 42px;
+      }
+      .title-frame {
+        padding: 18px 20px;
+      }
+      .title-desc {
+        font-size: 14px;
+        margin-bottom: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <div id="hud-top">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">Round</span>
+          <span class="hud-value" id="hud-round">1</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Blooms</span>
+          <span class="hud-value" id="hud-blooms">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Score</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+      </div>
+
+      <div id="hud-prompt">
+        Order flasks from <strong>Least</strong> to <strong>Greatest</strong>
+      </div>
+
+      <div class="hud-group">
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Audio" title="Toggle Audio">🔊</button>
+      </div>
+    </div>
+
+    <div id="hud-bottom">
+      <button id="btn-benchmark" class="tool-btn" type="button">
+        <span class="dot"></span>
+        <span>1/2 Benchmark</span>
+      </button>
+
+      <button id="btn-grid" class="tool-btn" type="button">
+        <span class="dot"></span>
+        <span>Denominator Grid</span>
+      </button>
+
+      <div id="grid-stepper" aria-label="Grid denominator controls">
+        <button id="btn-den-down" class="step-btn" type="button" aria-label="Decrease grid divisions">−</button>
+        <span id="grid-den-label">12ths</span>
+        <button id="btn-den-up" class="step-btn" type="button" aria-label="Increase grid divisions">+</button>
+      </div>
+
+      <button id="btn-check" type="button">Brew &amp; Bloom</button>
+    </div>
+  </div>
+
+  <div id="bloom-banner" aria-live="polite">
+    <div class="banner-title" id="banner-title">Alchemical Bloom!</div>
+    <div class="banner-sub" id="banner-sub">+100 Essence • Rare flower sprouted</div>
+  </div>
+
+  <div id="hint-card" role="dialog" aria-label="Common denominator comparison hint">
+    <div class="hint-header">
+      <div class="hint-title" id="hint-title">Shelf Tilted! Compare with Common Denominator</div>
+      <button id="btn-hint-close" class="hint-close" type="button" aria-label="Close hint">✕</button>
+    </div>
+    <div class="hint-bars" id="hint-bars"></div>
+    <div class="hint-footer" id="hint-footer"></div>
+  </div>
+
+  <div id="title-overlay">
+    <div class="title-frame">
+      <div class="title-eyebrow">Alchemical Greenhouse Lab</div>
+      <h1 class="title-heading">Alchemical Bloom</h1>
+      <p class="title-desc">
+        Arrange the glowing nutrient flasks from <strong>least</strong> to <strong>greatest</strong> fractional concentration. Use the <strong>1/2 Benchmark</strong> line and <strong>Common-Denominator Grid</strong> to make rare flowers bloom!
+      </p>
+      <button id="btn-start" class="title-cta" type="button" disabled>Enter Greenhouse</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

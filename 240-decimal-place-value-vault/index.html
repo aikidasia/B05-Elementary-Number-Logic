@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Decimal Place-Value Vault</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-steel: #14191f;
+      --panel-steel: rgba(20, 26, 33, 0.94);
+      --panel-elevated: rgba(28, 36, 46, 0.96);
+      --brass: #d4a853;
+      --brass-bright: #f2cf7e;
+      --brass-dim: #8c6c31;
+      --ruby: #d92b4b;
+      --ruby-glow: rgba(217, 43, 75, 0.45);
+      --emerald: #2ee59d;
+      --emerald-glow: rgba(46, 229, 157, 0.4);
+      --amber: #f59e0b;
+      --text-main: #edf2f7;
+      --text-muted: #9eb0c2;
+      --border-brass: rgba(212, 168, 83, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-steel);
+      color: var(--text-main);
+      font-family: 'SpaceMono', monospace;
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+    }
+
+    #game-root canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    /* Diegetic HTML/CSS Overlay Layer */
+    #ui-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .ui-modal {
+      pointer-events: auto;
+      background: linear-gradient(160deg, rgba(25, 32, 40, 0.96), rgba(14, 19, 25, 0.97));
+      border: 2px solid var(--brass);
+      border-radius: 14px;
+      box-shadow:
+        0 20px 54px rgba(0, 0, 0, 0.72),
+        inset 0 1px 0 rgba(242, 207, 126, 0.25),
+        0 0 0 1px rgba(0, 0, 0, 0.6);
+      padding: 22px 26px;
+      max-width: min(560px, 94vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      text-align: center;
+      position: relative;
+    }
+
+    .ui-modal.hidden {
+      display: none !important;
+    }
+
+    .modal-ruby-dots {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .ruby-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ff6b8b, var(--ruby) 65%, #7a1024);
+      border: 1.5px solid var(--brass);
+      box-shadow: 0 0 8px var(--ruby-glow);
+    }
+
+    .brand-kicker {
+      font-size: 11px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--brass);
+      font-weight: 700;
+    }
+
+    .game-title {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: clamp(28px, 4.5vw, 44px);
+      line-height: 1.08;
+      margin: 6px 0 8px;
+      color: #f7e6bf;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8), 0 0 20px rgba(212, 168, 83, 0.22);
+    }
+
+    .game-subtitle {
+      font-size: clamp(12px, 1.8vw, 14px);
+      color: var(--text-muted);
+      margin: 0 0 16px;
+      line-height: 1.45;
+    }
+
+    .title-emblem-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      margin: 4px 0 10px;
+    }
+
+    .title-emblem-row img {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+    }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 0 0 16px;
+    }
+
+    .mode-btn {
+      background: rgba(34, 44, 56, 0.85);
+      border: 1.5px solid rgba(212, 168, 83, 0.32);
+      border-radius: 9px;
+      padding: 9px 8px;
+      color: var(--text-muted);
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+      min-height: 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .mode-btn span.mode-sub {
+      font-size: 10px;
+      font-weight: 400;
+      opacity: 0.8;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(180deg, rgba(212, 168, 83, 0.24), rgba(140, 108, 49, 0.18));
+      border-color: var(--brass-bright);
+      color: #fff6df;
+      box-shadow: 0 0 14px rgba(212, 168, 83, 0.22);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #e5be6d, #b88732);
+      color: #14191f;
+      border: 1.5px solid #f7dc9b;
+      border-radius: 10px;
+      padding: 12px 26px;
+      min-height: 46px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.1s ease, filter 0.1s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: rgba(34, 44, 56, 0.92);
+      color: #e6d5ad;
+      border: 1.5px solid var(--border-brass);
+      border-radius: 10px;
+      padding: 10px 18px;
+      min-height: 44px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(48, 60, 74, 0.95);
+      border-color: var(--brass-bright);
+    }
+
+    .title-stats {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(212, 168, 83, 0.22);
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .title-stats strong {
+      color: var(--brass-bright);
+    }
+
+    /* How To Play & Upgrades Lists */
+    .guide-list {
+      text-align: left;
+      margin: 10px 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #d6e0ea;
+    }
+
+    .guide-item {
+      background: rgba(255, 255, 255, 0.04);
+      border-left: 3px solid var(--brass);
+      border-radius: 0 8px 8px 0;
+      padding: 8px 12px;
+    }
+
+    .guide-item strong {
+      color: var(--brass-bright);
+    }
+
+    .upgrade-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0 16px;
+      text-align: left;
+    }
+
+    .upgrade-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(30, 39, 50, 0.92);
+      border: 1.5px solid rgba(212, 168, 83, 0.35);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .upgrade-card.owned {
+      border-color: var(--emerald);
+      background: rgba(22, 48, 42, 0.55);
+    }
+
+    .upgrade-info h4 {
+      margin: 0 0 3px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 17px;
+      color: #f7e6bf;
+    }
+
+    .upgrade-info p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .upgrade-buy-btn {
+      flex-shrink: 0;
+      min-width: 108px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1.5px solid var(--brass);
+      background: linear-gradient(180deg, rgba(212, 168, 83, 0.25), rgba(140, 108, 49, 0.25));
+      color: #fff3d1;
+    }
+
+    .upgrade-buy-btn.owned {
+      border-color: var(--emerald);
+      background: rgba(46, 229, 157, 0.16);
+      color: var(--emerald);
+      cursor: default;
+    }
+
+    .upgrade-buy-btn:disabled:not(.owned) {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .summary-stat {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(212, 168, 83, 0.28);
+      border-radius: 9px;
+      padding: 10px;
+    }
+
+    .summary-stat .label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .summary-stat .val {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--brass-bright);
+      margin-top: 2px;
+    }
+
+    @media (max-height: 440px) {
+      .ui-modal {
+        padding: 12px 16px;
+      }
+      .title-emblem-row img {
+        width: 38px;
+        height: 38px;
+      }
+      .game-title {
+        font-size: 24px;
+        margin: 2px 0 4px;
+      }
+      .game-subtitle {
+        margin-bottom: 10px;
+        font-size: 12px;
+      }
+      .mode-selector {
+        margin-bottom: 10px;
+      }
+      .mode-btn {
+        padding: 6px 6px;
+        min-height: 38px;
+      }
+      .title-stats {
+        margin-top: 8px;
+        padding-top: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <div id="ui-overlay">
+    <!-- Title Screen Modal -->
+    <div id="modal-title" class="ui-modal">
+      <div class="modal-ruby-dots">
+        <span class="ruby-dot"></span>
+        <span class="brand-kicker">GENEVA HOROLOGY GUILD • GRADE 5</span>
+        <span class="ruby-dot"></span>
+      </div>
+      <div class="title-emblem-row">
+        <img src="assets/sprites/brass_gear.png" alt="">
+        <img src="assets/sprites/loupe_emblem.png" alt="">
+        <img src="assets/sprites/balance_spring.png" alt="">
+      </div>
+      <h1 class="game-title">Decimal Place-Value Vault</h1>
+      <p class="game-subtitle">
+        Zoom the optical loupe from <strong>Wholes</strong> to <strong>Thousandths</strong>.
+        Sequence balance springs in ascending order and snap measurements to exact rounding benchmarks.
+      </p>
+
+      <div class="mode-selector" role="group" aria-label="Calibration Mode">
+        <button class="mode-btn active" data-mode="career">
+          Vault Career
+          <span class="mode-sub">Mixed Modes</span>
+        </button>
+        <button class="mode-btn" data-mode="ascending">
+          Ascending
+          <span class="mode-sub">Order Gears</span>
+        </button>
+        <button class="mode-btn" data-mode="rounding">
+          Rounding
+          <span class="mode-sub">Snap Bench</span>
+        </button>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-start" class="btn-primary" disabled>PLAY VAULT</button>
+        <button id="btn-how-to-play" class="btn-secondary">HOW TO PLAY</button>
+        <button id="btn-title-upgrades" class="btn-secondary">WORKSHOP</button>
+      </div>
+
+      <div class="title-stats">
+        <div>BEST SCORE: <strong id="stat-best-score">0</strong></div>
+        <div>RUBY TOKENS: <strong id="stat-tokens">0</strong></div>
+        <div>BEST STAGE: <strong id="stat-best-stage">1</strong></div>
+      </div>
+    </div>
+
+    <!-- How To Play Modal -->
+    <div id="modal-guide" class="ui-modal hidden">
+      <div class="modal-ruby-dots">
+        <span class="ruby-dot"></span>
+        <span class="brand-kicker">WATCHMAKER MANUAL</span>
+        <span class="ruby-dot"></span>
+      </div>
+      <h2 class="game-title" style="font-size: 28px;">Precision Calibration</h2>
+      <div class="guide-list">
+        <div class="guide-item">
+          <strong>1. Telescoping Loupe:</strong> Click any segment on the number line (or use <strong>+ / −</strong> and scroll wheel) to zoom smoothly from <em>Wholes → Tenths → Hundredths → Thousandths</em>. Use the breadcrumb bar to jump back out.
+        </div>
+        <div class="guide-item">
+          <strong>2. Ascending Order Mode:</strong> Place balance springs into the Escapement Rack from <strong>Smallest (Left) → Largest (Right)</strong>. Drag or tap a spring then tap a slot. Misordered gears grind until re-sequenced!
+        </div>
+        <div class="guide-item">
+          <strong>3. Rounding Benchmark Mode:</strong> Zoom to the required precision and click/tap the exact rounded benchmark notch (nearest <strong>Tenth</strong> or <strong>Hundredth</strong>) on the scale.
+        </div>
+        <div class="guide-item">
+          <strong>4. Precision Bonuses &amp; Thermal Drift:</strong> Clean calibrations add <strong>+Time</strong> and earn <strong>Ruby Tokens</strong>. If heat shimmer warms a spring, tap the <strong>COOL</strong> vent or lock it before it drifts!
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="btn-guide-close" class="btn-primary">UNDERSTOOD</button>
+      </div>
+    </div>
+
+    <!-- Workshop Upgrades Modal -->
+    <div id="modal-upgrades" class="ui-modal hidden">
+      <div class="modal-ruby-dots">
+        <span class="ruby-dot"></span>
+        <span class="brand-kicker">HOROLOGY WORKSHOP</span>
+        <span class="ruby-dot"></span>
+      </div>
+      <h2 class="game-title" style="font-size: 28px;">Precision Upgrades</h2>
+      <p class="game-subtitle" style="margin-bottom: 10px;">
+        Available Ruby Tokens: <strong id="upgrade-token-count" style="color: var(--brass-bright);">0</strong>
+      </p>
+      <div id="upgrade-list" class="upgrade-grid"></div>
+      <div class="btn-row">
+        <button id="btn-upgrades-close" class="btn-primary">RETURN</button>
+      </div>
+    </div>
+
+    <!-- Game Over / Summary Modal -->
+    <div id="modal-summary" class="ui-modal hidden">
+      <div class="modal-ruby-dots">
+        <span class="ruby-dot"></span>
+        <span class="brand-kicker">CALIBRATION REPORT</span>
+        <span class="ruby-dot"></span>
+      </div>
+      <h2 id="summary-heading" class="game-title" style="font-size: 30px;">Chronometer Complete</h2>
+      <p id="summary-subtitle" class="game-subtitle">The vault escapement has come to rest.</p>
+      <div class="summary-grid">
+        <div class="summary-stat">
+          <div class="label">Final Score</div>
+          <div class="val" id="sum-score">0</div>
+        </div>
+        <div class="summary-stat">
+          <div class="label">Stages Cleared</div>
+          <div class="val" id="sum-stages">0</div>
+        </div>
+        <div class="summary-stat">
+          <div class="label">Max Streak</div>
+          <div class="val" id="sum-streak">0</div>
+        </div>
+        <div class="summary-stat">
+          <div class="label">Tokens Earned</div>
+          <div class="val" id="sum-tokens">+0</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="btn-replay" class="btn-primary">CALIBRATE AGAIN</button>
+        <button id="btn-summary-upgrades" class="btn-secondary">WORKSHOP</button>
+        <button id="btn-summary-title" class="btn-secondary">TITLE</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

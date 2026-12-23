@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>The Arithmetic Mill</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #23180f;
+      font-family: 'VarelaRound', Georgia, serif;
+      color: #fdf5e4;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Diegetic HTML Overlay Layer */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      font-family: 'VarelaRound', sans-serif;
+    }
+
+    /* Title Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(36, 22, 11, 0.35), rgba(22, 13, 6, 0.72));
+      pointer-events: auto;
+      z-index: 40;
+      padding: 16px;
+      transition: opacity 0.28s ease;
+    }
+
+    #title-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .storybook-card {
+      background: linear-gradient(180deg, #f8ecd2 0%, #ead5ac 100%);
+      border: 4px solid #6b4322;
+      box-shadow:
+        0 0 0 3px #c89b4b,
+        0 14px 36px rgba(14, 8, 3, 0.65),
+        inset 0 2px 12px rgba(255, 250, 235, 0.8);
+      border-radius: 18px;
+      color: #362010;
+      text-align: center;
+      max-width: 520px;
+      width: min(92vw, 520px);
+      padding: 24px 28px 26px;
+      position: relative;
+    }
+
+    .storybook-title {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: clamp(30px, 5vw, 48px);
+      line-height: 1.08;
+      margin: 0 0 8px;
+      color: #42230d;
+      text-shadow: 0 2px 0 rgba(255, 246, 220, 0.85);
+    }
+
+    .storybook-subtitle {
+      font-size: clamp(14px, 2vw, 16px);
+      color: #634022;
+      margin: 0 0 18px;
+      line-height: 1.4;
+    }
+
+    .btn-brass {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: clamp(17px, 2.2vw, 22px);
+      color: #2b1606;
+      background: linear-gradient(180deg, #f7d678 0%, #d49a35 55%, #b3781d 100%);
+      border: 3px solid #593511;
+      border-radius: 12px;
+      padding: 11px 28px;
+      min-height: 46px;
+      min-width: 160px;
+      cursor: pointer;
+      box-shadow:
+        0 4px 0 #4d2c0d,
+        0 8px 18px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 250, 225, 0.75);
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+
+    .btn-brass:hover:not(:disabled) {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+
+    .btn-brass:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #4d2c0d, 0 3px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-brass:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-wood {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: #fdf3dc;
+      background: linear-gradient(180deg, #6e4524 0%, #4d2d14 100%);
+      border: 2px solid #c59544;
+      border-radius: 10px;
+      padding: 8px 14px;
+      min-height: 40px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #2e1909, 0 4px 10px rgba(0, 0, 0, 0.3);
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+
+    .btn-wood:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+
+    .btn-wood:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    /* Modals (Workshop & Stage Clear / Victory) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 12, 5, 0.68);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      z-index: 35;
+      padding: 16px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+      pointer-events: none;
+    }
+
+    .workshop-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 14px 0 18px;
+      text-align: left;
+    }
+
+    .upgrade-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(107, 67, 34, 0.11);
+      border: 2px solid #b88c48;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .upgrade-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .upgrade-name {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 17px;
+      color: #3a1f0b;
+    }
+
+    .upgrade-desc {
+      font-size: 13px;
+      color: #5e3d21;
+      margin-top: 2px;
+    }
+
+    .stage-badge {
+      display: inline-block;
+      background: #4e2f16;
+      color: #f8d882;
+      border: 2px solid #c89b4b;
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+    }
+
+    .rule-reveal {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #3d2410;
+      color: #f8de8b;
+      border: 2px solid #c99a44;
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 20px;
+      margin: 10px 0 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-height: 440px) {
+      .storybook-card {
+        padding: 14px 18px 16px;
+      }
+      .storybook-title {
+        font-size: 26px;
+      }
+      .storybook-subtitle {
+        font-size: 13px;
+        margin-bottom: 10px;
+      }
+      .btn-brass {
+        padding: 8px 20px;
+        min-height: 40px;
+        font-size: 16px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- Title Screen Overlay -->
+    <div id="title-overlay">
+      <div class="storybook-card">
+        <div class="stage-badge">Woodland Clockwork Puzzle</div>
+        <h1 class="storybook-title">The Arithmetic Mill</h1>
+        <p class="storybook-subtitle">
+          Drop numbered acorns into the Mystery Mill, study the ledger, and snap the matching brass gears into your Duplicate Mill to unlock each gate!
+        </p>
+        <button id="btn-start" class="btn-brass" type="button" disabled>Loading Mill...</button>
+      </div>
+    </div>
+
+    <!-- Workshop Upgrades Modal -->
+    <div id="workshop-modal" class="modal-backdrop hidden">
+      <div class="storybook-card">
+        <div class="stage-badge" id="workshop-grain-badge">Golden Grain: 0</div>
+        <h2 class="storybook-title" style="font-size: clamp(24px, 3.5vw, 34px);">Millwright Workshop</h2>
+        <div class="workshop-grid" id="workshop-list"></div>
+        <div class="modal-actions">
+          <button id="btn-close-workshop" class="btn-wood" type="button">Back to Mill</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage Clear / Grand Victory Modal -->
+    <div id="stage-modal" class="modal-backdrop hidden">
+      <div class="storybook-card">
+        <div class="stage-badge" id="stage-modal-badge">Gate Unlocked!</div>
+        <h2 class="storybook-title" id="stage-modal-title" style="font-size: clamp(26px, 4vw, 38px);">Mill Gate Open</h2>
+        <p class="storybook-subtitle" id="stage-modal-desc">Your Duplicate Mill matched every acorn identically!</p>
+        <div class="rule-reveal" id="stage-modal-rule">Rule: + 5</div>
+        <div class="modal-actions">
+          <button id="btn-stage-next" class="btn-brass" type="button">Next Mill Stage</button>
+          <button id="btn-stage-workshop" class="btn-wood" type="button">Workshop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

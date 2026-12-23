@@ -1,0 +1,1189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Stained Glass Decimals</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-dark: #110f14;
+      --panel-bg: rgba(20, 17, 25, 0.88);
+      --panel-border: rgba(212, 168, 83, 0.45);
+      --gold: #f0c96e;
+      --gold-bright: #ffe699;
+      --gold-dim: #b68a3a;
+      --text-main: #f6efe2;
+      --text-muted: #c8bca8;
+      --amber-warn: #ffb347;
+      --emerald-ok: #5be09b;
+      --lead: #0c0d11;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'VarelaRound', system-ui, sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport diegetic HUD overlay */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      grid-template-columns: 268px 1fr 248px;
+      grid-template-areas:
+        "topbar topbar topbar"
+        "left   center right";
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      gap: 10px;
+    }
+
+    #ui-root.title-hidden {
+      display: none;
+    }
+
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    /* Top HUD Bar */
+    #topbar {
+      grid-area: topbar;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 14px;
+      background: linear-gradient(180deg, rgba(28, 22, 34, 0.92), rgba(16, 13, 22, 0.88));
+      border: 1.5px solid var(--panel-border);
+      border-radius: 12px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 232, 168, 0.16);
+      min-height: 46px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-title {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      letter-spacing: 0.4px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      white-space: nowrap;
+    }
+
+    .stat-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(10, 9, 14, 0.72);
+      border: 1px solid rgba(212, 168, 83, 0.32);
+      font-size: 13px;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .stat-pill .label {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .stat-pill .val {
+      color: var(--gold-bright);
+      font-weight: 700;
+    }
+
+    .stat-pill img.mini-gem {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+    }
+
+    .icon-btn {
+      min-width: 38px;
+      min-height: 36px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--panel-border);
+      background: rgba(34, 27, 42, 0.9);
+      color: var(--gold-bright);
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(52, 40, 64, 0.95);
+      border-color: var(--gold);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Cathedral Side Panels */
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    #left-panel {
+      grid-area: left;
+      justify-content: center;
+    }
+
+    #window-slot {
+      grid-area: center;
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      pointer-events: none;
+    }
+
+    #right-panel {
+      grid-area: right;
+      justify-content: center;
+    }
+
+    .card {
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 232, 168, 0.12);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .card-kicker {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--gold);
+    }
+
+    .artisan-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .artisan-medallion {
+      width: 56px;
+      height: 56px;
+      flex: 0 0 56px;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      background: radial-gradient(circle at 40% 35%, #3c2f47, #17121c);
+      overflow: hidden;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+    }
+
+    .artisan-medallion img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 15%;
+      transform: scale(1.18);
+    }
+
+    .patron-meta {
+      min-width: 0;
+    }
+
+    .patron-name {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 17px;
+      color: var(--gold-bright);
+      line-height: 1.15;
+    }
+
+    .patron-note {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.3;
+      margin-top: 2px;
+    }
+
+    /* Commission Math Order Box */
+    .order-box {
+      background: linear-gradient(180deg, rgba(44, 34, 24, 0.88), rgba(26, 20, 18, 0.92));
+      border: 1.5px solid rgba(240, 201, 110, 0.55);
+      border-radius: 12px;
+      padding: 12px 10px;
+      text-align: center;
+      box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .order-prompt-label {
+      font-size: 11px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #d9c394;
+      margin-bottom: 6px;
+    }
+
+    .math-display {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 30px;
+      color: #fff6dc;
+      text-shadow: 0 2px 8px rgba(240, 201, 110, 0.35);
+      line-height: 1.1;
+      flex-wrap: wrap;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1;
+      font-size: 24px;
+    }
+
+    .frac .num {
+      padding: 0 5px 2px;
+      border-bottom: 2px solid var(--gold-bright);
+    }
+
+    .frac .den {
+      padding: 3px 5px 0;
+    }
+
+    .math-op {
+      font-size: 26px;
+      color: var(--gold);
+      margin: 0 2px;
+    }
+
+    /* Live Painted Readout */
+    .readout-card {
+      margin-top: 10px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: rgba(11, 10, 16, 0.72);
+      border: 1px solid rgba(212, 168, 83, 0.28);
+    }
+
+    .readout-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .readout-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .guide-toggle {
+      font-family: inherit;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 168, 83, 0.4);
+      background: rgba(34, 28, 44, 0.85);
+      color: var(--gold-bright);
+      cursor: pointer;
+    }
+
+    .readout-values {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 17px;
+      color: #ffffff;
+    }
+
+    .readout-decimal {
+      font-size: 21px;
+      color: var(--gold-bright);
+    }
+
+    .readout-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Feedback Banner */
+    #feedback-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.35;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      background: rgba(14, 12, 20, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-muted);
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    #feedback-box.warn {
+      background: rgba(82, 44, 12, 0.85);
+      border-color: var(--amber-warn);
+      color: #ffe3b8;
+    }
+
+    #feedback-box.success {
+      background: rgba(16, 66, 44, 0.88);
+      border-color: var(--emerald-ok);
+      color: #d8ffe9;
+    }
+
+    /* Right Panel: Tools & Jewel Palette */
+    .tool-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .tool-btn {
+      width: 100%;
+      min-height: 46px;
+      padding: 7px 10px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(212, 168, 83, 0.28);
+      background: rgba(24, 20, 32, 0.88);
+      color: var(--text-main);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+    }
+
+    .tool-btn:hover {
+      border-color: rgba(240, 201, 110, 0.65);
+      background: rgba(38, 31, 50, 0.92);
+    }
+
+    .tool-btn.active {
+      border-color: var(--gold-bright);
+      background: linear-gradient(180deg, rgba(78, 56, 26, 0.88), rgba(46, 33, 18, 0.92));
+      box-shadow: 0 0 14px rgba(240, 201, 110, 0.28);
+    }
+
+    .tool-btn:active {
+      transform: scale(0.97);
+    }
+
+    .tool-icon {
+      width: 28px;
+      height: 28px;
+      flex: 0 0 28px;
+      border-radius: 6px;
+      background: rgba(10, 9, 14, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-tenth-bar {
+      width: 8px;
+      height: 20px;
+      border-radius: 2px;
+      background: linear-gradient(180deg, #ff6b8b, #b31237);
+      border: 1px solid #0c0d11;
+      box-shadow: 0 0 6px rgba(255, 107, 139, 0.6);
+    }
+
+    .icon-hundredth-sq {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      background: linear-gradient(135deg, #5ce1ff, #1678c2);
+      border: 1px solid #0c0d11;
+      box-shadow: 0 0 6px rgba(92, 225, 255, 0.6);
+    }
+
+    .icon-scrape {
+      width: 15px;
+      height: 15px;
+      border-radius: 3px;
+      border: 2px dashed #c8bca8;
+    }
+
+    .tool-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .tool-name {
+      font-size: 14px;
+      color: var(--text-main);
+    }
+
+    .tool-sub {
+      font-size: 11.5px;
+      color: var(--gold);
+    }
+
+    /* Jewel Color Swatches */
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-top: 6px;
+    }
+
+    .swatch-btn {
+      position: relative;
+      height: 40px;
+      border-radius: 9px;
+      border: 2px solid #0c0d11;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 3px;
+      font-family: inherit;
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.94);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+      box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.35), inset 0 -4px 8px rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .swatch-btn.selected {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 0 2px rgba(255, 230, 153, 0.45), inset 0 2px 6px rgba(255, 255, 255, 0.5);
+      transform: translateY(-1px);
+    }
+
+    .swatch-btn.locked {
+      opacity: 0.48;
+      filter: grayscale(0.75);
+      cursor: not-allowed;
+      color: transparent;
+      text-shadow: none;
+    }
+
+    .swatch-btn.locked::after {
+      content: 'LOCKED';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      letter-spacing: 0.6px;
+      background: rgba(12, 10, 16, 0.62);
+      border-radius: 7px;
+      color: #d7ccb8;
+    }
+
+    /* Primary Action Buttons */
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: 11px;
+      border: 1.5px solid var(--gold-bright);
+      background: linear-gradient(180deg, #e5b74e, #b87e22);
+      color: #191208;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      min-height: 38px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(212, 168, 83, 0.35);
+      background: rgba(24, 20, 32, 0.85);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(42, 34, 54, 0.9);
+      border-color: var(--gold);
+    }
+
+    /* Celebration / Gift Banner over bottom-center */
+    #win-banner {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: none;
+      background: linear-gradient(180deg, rgba(32, 24, 42, 0.96), rgba(18, 14, 26, 0.96));
+      border: 2px solid var(--gold-bright);
+      border-radius: 16px;
+      padding: 12px 18px;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75), 0 0 28px rgba(240, 201, 110, 0.3);
+      max-width: min(560px, calc(100vw - 24px));
+    }
+
+    #win-banner.visible {
+      display: flex;
+      pointer-events: auto;
+    }
+
+    #win-banner img.gift-icon {
+      width: 54px;
+      height: 54px;
+      object-fit: contain;
+      flex: 0 0 54px;
+      filter: drop-shadow(0 0 8px rgba(255, 224, 130, 0.65));
+    }
+
+    .win-copy {
+      min-width: 0;
+    }
+
+    .win-title {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 20px;
+      color: var(--gold-bright);
+      line-height: 1.15;
+    }
+
+    .win-sub {
+      font-size: 13.5px;
+      color: var(--text-main);
+      margin-top: 3px;
+    }
+
+    #next-commission-btn {
+      flex: 0 0 auto;
+      min-width: 120px;
+      width: auto;
+      font-size: 16px;
+      padding: 9px 16px;
+    }
+
+    /* Title Screen Overlay over Live Cathedral World */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at center, rgba(16, 12, 24, 0.42) 0%, rgba(10, 8, 14, 0.82) 100%);
+    }
+
+    #title-overlay.hidden {
+      display: none;
+    }
+
+    .title-card {
+      width: min(500px, 100%);
+      background: linear-gradient(180deg, rgba(28, 22, 36, 0.94), rgba(16, 13, 22, 0.96));
+      border: 2px solid var(--gold);
+      border-radius: 20px;
+      padding: 24px 26px;
+      text-align: center;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.78), 0 0 40px rgba(240, 201, 110, 0.2);
+    }
+
+    .title-artisan-wrap {
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      border: 2.5px solid var(--gold-bright);
+      background: radial-gradient(circle at 40% 35%, #463554, #18131f);
+      overflow: hidden;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+    }
+
+    .title-artisan-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 15%;
+      transform: scale(1.18);
+    }
+
+    .title-kicker {
+      font-size: 12px;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+
+    .title-heading {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: clamp(30px, 5vw, 42px);
+      color: var(--gold-bright);
+      margin: 0 0 10px;
+      line-height: 1.08;
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.85);
+    }
+
+    .title-desc {
+      font-size: 15px;
+      color: #e6dac8;
+      line-height: 1.45;
+      margin: 0 0 18px;
+    }
+
+    .title-pills {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .title-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      background: rgba(12, 10, 18, 0.75);
+      border: 1px solid rgba(240, 201, 110, 0.35);
+      color: var(--gold-bright);
+    }
+
+    #start-btn {
+      font-size: 21px;
+      min-height: 52px;
+      max-width: 260px;
+      margin: 0 auto;
+    }
+
+    /* Compact Editor Pane & Landscape Phone (~820px or short height) */
+    @media (max-width: 960px), (max-height: 560px) {
+      #ui-root {
+        grid-template-columns: 205px 1fr 196px;
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      #topbar {
+        padding: 4px 10px;
+        min-height: 38px;
+      }
+      .brand-title {
+        font-size: 16px;
+      }
+      .stat-pill {
+        padding: 3px 7px;
+        font-size: 11.5px;
+      }
+      .card {
+        padding: 8px 10px;
+      }
+      .artisan-medallion {
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
+      }
+      .patron-name {
+        font-size: 14px;
+      }
+      .patron-note {
+        font-size: 11px;
+      }
+      .math-display {
+        font-size: 23px;
+      }
+      .frac {
+        font-size: 19px;
+      }
+      .readout-card {
+        margin-top: 6px;
+        padding: 6px 8px;
+      }
+      .readout-values {
+        font-size: 14px;
+      }
+      .readout-decimal {
+        font-size: 17px;
+      }
+      #feedback-box {
+        font-size: 11.5px;
+        min-height: 34px;
+        padding: 6px 8px;
+      }
+      .tool-btn {
+        min-height: 38px;
+        padding: 5px 8px;
+      }
+      .tool-name {
+        font-size: 12.5px;
+      }
+      .tool-sub {
+        font-size: 10.5px;
+      }
+      .swatch-btn {
+        height: 32px;
+        font-size: 9px;
+      }
+      .btn-primary {
+        min-height: 38px;
+        font-size: 15px;
+        padding: 6px 10px;
+      }
+      .btn-secondary {
+        min-height: 32px;
+        font-size: 12px;
+      }
+    }
+
+    /* Short Landscape Phone (e.g. 844x390) */
+    @media (max-height: 460px) {
+      #ui-root {
+        grid-template-columns: 215px 1fr 228px;
+        padding: 4px 8px;
+        gap: 5px;
+      }
+      #topbar {
+        min-height: 34px;
+        padding: 3px 10px;
+      }
+      .icon-btn {
+        min-height: 28px;
+        padding: 2px 8px;
+        font-size: 12px;
+      }
+      .card {
+        padding: 6px 8px;
+      }
+      .card-header {
+        margin-bottom: 4px;
+      }
+      .artisan-row {
+        margin-bottom: 5px;
+        gap: 7px;
+      }
+      .artisan-medallion {
+        width: 34px;
+        height: 34px;
+        flex: 0 0 34px;
+      }
+      .patron-note {
+        display: none;
+      }
+      .order-box {
+        padding: 6px 8px;
+      }
+      .order-prompt-label {
+        margin-bottom: 2px;
+        font-size: 10px;
+      }
+      .math-display {
+        font-size: 21px;
+      }
+      .readout-card {
+        margin-top: 5px;
+        padding: 5px 7px;
+      }
+      .readout-sub {
+        display: none;
+      }
+      #feedback-box {
+        margin-top: 5px;
+        min-height: 28px;
+        padding: 4px 7px;
+        font-size: 11px;
+      }
+      .tool-list {
+        flex-direction: row;
+        gap: 4px;
+      }
+      .tool-btn {
+        flex: 1;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        min-height: 42px;
+        padding: 4px 3px;
+        gap: 2px;
+      }
+      .tool-icon {
+        display: none;
+      }
+      .tool-name {
+        font-size: 11px;
+      }
+      .tool-sub {
+        font-size: 9.5px;
+      }
+      .palette-grid {
+        gap: 4px;
+        margin-top: 4px;
+      }
+      .swatch-btn {
+        height: 26px;
+        font-size: 9px;
+      }
+      .action-stack {
+        flex-direction: row;
+        gap: 5px;
+        margin-top: 6px !important;
+      }
+      .action-stack .btn-primary {
+        flex: 1.4;
+        min-height: 34px;
+        font-size: 13.5px;
+        padding: 4px 8px;
+      }
+      .action-stack .btn-secondary {
+        flex: 1;
+        min-height: 34px;
+        font-size: 11.5px;
+        padding: 4px 6px;
+      }
+      #title-overlay {
+        padding: 8px;
+      }
+      .title-card {
+        padding: 12px 18px;
+      }
+      .title-artisan-wrap {
+        width: 56px;
+        height: 56px;
+        margin-bottom: 6px;
+      }
+      .title-heading {
+        font-size: 26px;
+        margin-bottom: 6px;
+      }
+      .title-desc {
+        font-size: 12.5px;
+        margin-bottom: 10px;
+      }
+      .title-pills {
+        margin-bottom: 10px;
+      }
+      .title-pill {
+        font-size: 11px;
+        padding: 3px 8px;
+      }
+      #start-btn {
+        min-height: 40px;
+        font-size: 17px;
+      }
+    }
+
+    /* Portrait Phone Layout */
+    @media (max-width: 680px) and (orientation: portrait) {
+      #ui-root {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto 1fr auto;
+        grid-template-areas:
+          "topbar"
+          "left"
+          "center"
+          "right";
+        padding: max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)) 10px;
+        gap: 6px;
+      }
+      .brand-title {
+        display: none;
+      }
+      .artisan-row {
+        display: none;
+      }
+      #left-panel .card {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        align-items: center;
+      }
+      #left-panel .card-header {
+        display: none;
+      }
+      .readout-card {
+        margin-top: 0;
+      }
+      #feedback-box {
+        grid-column: 1 / -1;
+        margin-top: 0;
+        min-height: 30px;
+      }
+      #right-panel .card {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .tool-list {
+        flex-direction: row;
+      }
+      .tool-btn {
+        flex: 1;
+        flex-direction: column;
+        text-align: center;
+        gap: 3px;
+        min-height: 44px;
+      }
+      .tool-icon {
+        display: none;
+      }
+      .palette-grid {
+        grid-template-columns: repeat(9, 1fr);
+        gap: 4px;
+      }
+      .swatch-btn {
+        height: 34px;
+        font-size: 0;
+      }
+      .action-stack {
+        flex-direction: row;
+      }
+      .action-stack .btn-primary {
+        flex: 2;
+      }
+      .action-stack .btn-secondary {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root" class="title-hidden">
+    <!-- Top HUD Bar -->
+    <header id="topbar" class="hud-interactive">
+      <div class="brand-group">
+        <span class="brand-title">Stained Glass Decimals</span>
+      </div>
+      <div class="stat-strip">
+        <div class="stat-pill">
+          <span class="label">Window</span>
+          <span class="val" id="hud-window">1 / 15</span>
+        </div>
+        <div class="stat-pill">
+          <span class="label">Score</span>
+          <span class="val" id="hud-score">0</span>
+        </div>
+        <div class="stat-pill">
+          <img class="mini-gem" src="assets/sprites/rare_tile_gift.png" alt="">
+          <span class="label">Rare Glass</span>
+          <span class="val" id="hud-gifts">0 / 3</span>
+        </div>
+        <button id="mute-btn" class="icon-btn" type="button" aria-label="Toggle Sound">Sound: ON</button>
+      </div>
+    </header>
+
+    <!-- Left Panel: Commission Order & Readout -->
+    <aside id="left-panel" class="side-panel">
+      <div class="card hud-interactive">
+        <div class="card-header">
+          <span class="card-kicker">Commission Order</span>
+          <span class="card-kicker" id="hud-tier">Apprentice</span>
+        </div>
+        <div class="artisan-row">
+          <div class="artisan-medallion">
+            <img src="assets/sprites/artisan.png" alt="Stained-glass artisan">
+          </div>
+          <div class="patron-meta">
+            <div class="patron-name" id="patron-name">Village Baker</div>
+            <div class="patron-note" id="patron-note">Paint three tenths of warm morning light.</div>
+          </div>
+        </div>
+        <div class="order-box">
+          <div class="order-prompt-label">Target Window Value</div>
+          <div class="math-display" id="order-math">0.3</div>
+        </div>
+        <div class="readout-card">
+          <div class="readout-top">
+            <span class="readout-label">Current Window</span>
+            <button id="guide-toggle" class="guide-toggle" type="button">Guide: ON</button>
+          </div>
+          <div class="readout-values" id="readout-values">
+            <span id="readout-frac">0 / 100</span>
+            <span class="readout-decimal" id="readout-dec">0.00</span>
+          </div>
+          <div class="readout-sub" id="readout-breakdown">0 tenths, 0 hundredths</div>
+        </div>
+        <div id="feedback-box">Tap or drag on the 10×10 window to paint jewel glass.</div>
+      </div>
+    </aside>
+
+    <!-- Center Play Slot (Phaser aligns the 10x10 window right here) -->
+    <main id="window-slot"></main>
+
+    <!-- Right Panel: Brushes, Jewel Palette & Actions -->
+    <aside id="right-panel" class="side-panel">
+      <div class="card hud-interactive">
+        <div class="card-header">
+          <span class="card-kicker">Artisan Tools</span>
+        </div>
+        <div class="tool-list">
+          <button class="tool-btn active" data-tool="tenth" type="button">
+            <span class="tool-icon"><span class="icon-tenth-bar"></span></span>
+            <span class="tool-text">
+              <span class="tool-name">Tenths Strip</span>
+              <span class="tool-sub">1/10 = 0.1 (10 panes)</span>
+            </span>
+          </button>
+          <button class="tool-btn" data-tool="hundredth" type="button">
+            <span class="tool-icon"><span class="icon-hundredth-sq"></span></span>
+            <span class="tool-text">
+              <span class="tool-name">Hundredths Pane</span>
+              <span class="tool-sub">1/100 = 0.01 (1 pane)</span>
+            </span>
+          </button>
+          <button class="tool-btn" data-tool="scrape" type="button">
+            <span class="tool-icon"><span class="icon-scrape"></span></span>
+            <span class="tool-text">
+              <span class="tool-name">Scrape Glass</span>
+              <span class="tool-sub">Clear panes</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="card-header" style="margin-top: 10px; margin-bottom: 2px;">
+          <span class="card-kicker">Jewel Glass Palette</span>
+        </div>
+        <div class="palette-grid" id="palette-grid"></div>
+
+        <div class="action-stack" style="margin-top: 10px;">
+          <button id="check-btn" class="btn-primary" type="button">Check Window</button>
+          <button id="clear-btn" class="btn-secondary" type="button">Clear All Panes</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Sunlight Reveal / Next Commission Banner -->
+  <div id="win-banner">
+    <img class="gift-icon" src="assets/sprites/rare_tile_gift.png" alt="">
+    <div class="win-copy">
+      <div class="win-title" id="win-title">Radiant Match!</div>
+      <div class="win-sub" id="win-sub">Sunlight shines through your window!</div>
+    </div>
+    <button id="next-commission-btn" class="btn-primary" type="button">Next Order</button>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-artisan-wrap">
+        <img src="assets/sprites/artisan.png" alt="Stained-glass artisan">
+      </div>
+      <div class="title-kicker">Cathedral Workshop · Grade 4 Math</div>
+      <h1 class="title-heading">Stained Glass Decimals</h1>
+      <p class="title-desc">
+        Restore 100-pane cathedral windows by painting full <strong>tenths strips (1/10)</strong> and single <strong>hundredths panes (1/100)</strong> to match each decimal and fraction commission.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">10 Panes = 1/10 = 0.1</span>
+        <span class="title-pill">1 Pane = 1/100 = 0.01</span>
+      </div>
+      <button id="start-btn" class="btn-primary" type="button" disabled>Loading Workshop...</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

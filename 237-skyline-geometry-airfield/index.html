@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Skyline Geometry Airfield</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --cream: #F5EFE0;
+      --cream-dark: #E8DEC7;
+      --charcoal: #1F2933;
+      --coral: #E85D4A;
+      --teal: #2A9D8F;
+      --sky: #5DA9E9;
+      --gold: #E9B44C;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2C5E5E;
+      font-family: 'VarelaRound', sans-serif;
+      color: var(--charcoal);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    /* Overlay root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: nowrap;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .poster-pill {
+      background: rgba(245, 239, 224, 0.94);
+      border: 2.5px solid var(--charcoal);
+      border-radius: 10px;
+      box-shadow: 0 3px 0 rgba(31, 41, 51, 0.85);
+      padding: 5px 11px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--charcoal);
+      white-space: nowrap;
+    }
+
+    .poster-pill .label {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #4A5A6A;
+    }
+
+    .poster-pill .value {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--charcoal);
+    }
+
+    .poster-pill.accent-teal {
+      background: #E2F4F1;
+      border-color: var(--charcoal);
+    }
+
+    .poster-pill.accent-coral {
+      background: #FDEAE6;
+      border-color: var(--charcoal);
+    }
+
+    .shield-dots {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .shield-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 2px solid var(--charcoal);
+      background: var(--teal);
+      transform: rotate(45deg);
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .shield-dot.lost {
+      background: #CBD5DC;
+      opacity: 0.45;
+      transform: rotate(45deg) scale(0.8);
+    }
+
+    .icon-btn {
+      min-width: 40px;
+      min-height: 40px;
+      padding: 6px 11px;
+      background: var(--cream);
+      border: 2.5px solid var(--charcoal);
+      border-radius: 10px;
+      box-shadow: 0 3px 0 rgba(31, 41, 51, 0.85);
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--charcoal);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s;
+    }
+
+    .icon-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(31, 41, 51, 0.85);
+    }
+
+    .icon-btn.active {
+      background: var(--sky);
+      color: #FFFFFF;
+    }
+
+    /* Alert / Crosswind Banner */
+    #banner-slot {
+      position: fixed;
+      top: calc(64px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 22;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .alert-banner {
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 2.5px solid var(--charcoal);
+      box-shadow: 0 3px 0 rgba(31, 41, 51, 0.85);
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .alert-banner.wind {
+      background: var(--gold);
+      color: var(--charcoal);
+    }
+
+    .alert-banner.error {
+      background: var(--coral);
+      color: #FFFFFF;
+    }
+
+    /* Bottom HUD Strip */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .tool-dock {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      min-height: 44px;
+      padding: 6px 12px;
+      background: rgba(245, 239, 224, 0.95);
+      border: 2.5px solid var(--charcoal);
+      border-radius: 10px;
+      box-shadow: 0 3px 0 rgba(31, 41, 51, 0.85);
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--charcoal);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.08s ease, background 0.15s;
+    }
+
+    .tool-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(31, 41, 51, 0.85);
+    }
+
+    .tool-btn.on {
+      background: var(--teal);
+      color: #FFFFFF;
+    }
+
+    .tool-btn.on-gold {
+      background: var(--gold);
+      color: var(--charcoal);
+    }
+
+    .tool-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 2px solid var(--charcoal);
+      background: #CBD5DC;
+    }
+
+    .tool-btn.on .tool-dot {
+      background: #F5EFE0;
+    }
+
+    .tool-btn.on-gold .tool-dot {
+      background: #FFFFFF;
+    }
+
+    /* Boost Button with integrated meter */
+    #btn-boost {
+      position: relative;
+      overflow: hidden;
+      min-width: 168px;
+      min-height: 44px;
+      padding: 6px 14px;
+      background: var(--cream);
+      border: 2.5px solid var(--charcoal);
+      border-radius: 10px;
+      box-shadow: 0 3px 0 rgba(31, 41, 51, 0.85);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    #btn-boost.active {
+      background: #D9F1FF;
+      border-color: #1A5E8F;
+    }
+
+    #btn-boost .boost-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--charcoal);
+    }
+
+    .boost-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(31, 41, 51, 0.16);
+      border-radius: 4px;
+      border: 1.5px solid var(--charcoal);
+      overflow: hidden;
+    }
+
+    #boost-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--sky), var(--teal));
+      transition: width 0.08s linear;
+    }
+
+    #btn-boost.active #boost-fill {
+      background: linear-gradient(90deg, var(--gold), var(--coral));
+    }
+
+    /* Runway Log Ink Stamp Card */
+    #stamp-log {
+      pointer-events: none;
+      background: rgba(245, 239, 224, 0.94);
+      border: 2.5px solid var(--charcoal);
+      border-radius: 10px;
+      box-shadow: 0 3px 0 rgba(31, 41, 51, 0.85);
+      padding: 6px 12px;
+      min-width: 210px;
+      max-width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    #stamp-log .log-header {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #5A6B7B;
+      border-bottom: 1.5px dashed rgba(31, 41, 51, 0.25);
+      padding-bottom: 2px;
+    }
+
+    #stamp-badge {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--teal);
+      text-transform: uppercase;
+      transform-origin: center;
+    }
+
+    #stamp-badge.stamp-pop {
+      animation: stampSlam 0.36s cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+
+    #stamp-badge.stamp-err {
+      color: var(--coral);
+    }
+
+    @keyframes stampSlam {
+      0% { transform: scale(1.45) rotate(-5deg); opacity: 0.4; }
+      60% { transform: scale(0.95) rotate(-1.5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    /* Fullscreen Modal Overlays (Title, Pause, Wave Clear, Game Over) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(24, 38, 46, 0.42);
+      pointer-events: auto;
+    }
+
+    .poster-card {
+      background: var(--cream);
+      border: 4px solid var(--charcoal);
+      border-radius: 16px;
+      box-shadow: 0 10px 0 rgba(31, 41, 51, 0.88), 0 18px 40px rgba(0, 0, 0, 0.35);
+      max-width: 540px;
+      width: 100%;
+      padding: 22px 26px 20px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .poster-stripe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 10px;
+      background: linear-gradient(90deg, var(--coral) 0 33.3%, var(--gold) 33.3% 66.6%, var(--teal) 66.6% 100%);
+      border-bottom: 2.5px solid var(--charcoal);
+    }
+
+    .poster-kicker {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-top: 6px;
+      margin-bottom: 4px;
+    }
+
+    .poster-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: clamp(26px, 4.2vw, 40px);
+      line-height: 1.08;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--charcoal);
+      margin: 0 0 8px;
+    }
+
+    .poster-sub {
+      font-size: 15px;
+      line-height: 1.42;
+      color: #364552;
+      margin: 0 0 14px;
+    }
+
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 0 0 16px;
+      text-align: left;
+    }
+
+    .rule-box {
+      background: #EDE4CE;
+      border: 2px solid var(--charcoal);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .rule-box strong {
+      display: block;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--coral);
+      margin-bottom: 2px;
+    }
+
+    .rule-box span {
+      display: block;
+      font-size: 12.5px;
+      line-height: 1.3;
+      color: var(--charcoal);
+    }
+
+    .cta-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .cta-btn {
+      min-height: 46px;
+      padding: 10px 26px;
+      border: 3px solid var(--charcoal);
+      border-radius: 12px;
+      box-shadow: 0 4px 0 rgba(31, 41, 51, 0.9);
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .cta-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(31, 41, 51, 0.9);
+    }
+
+    .cta-btn.primary {
+      background: var(--coral);
+      color: #FFFFFF;
+    }
+
+    .cta-btn.secondary {
+      background: var(--cream-dark);
+      color: var(--charcoal);
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+
+    .stat-tile {
+      background: #EDE4CE;
+      border: 2px solid var(--charcoal);
+      border-radius: 10px;
+      padding: 8px 6px;
+    }
+
+    .stat-tile .k {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #52616E;
+    }
+
+    .stat-tile .v {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--charcoal);
+    }
+
+    .controls-hint {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: #52616E;
+    }
+
+    /* Compact responsive adjustments for 844x390 landscape phone & narrow panes */
+    @media (max-height: 460px), (max-width: 860px) {
+      #ui-root {
+        padding: calc(6px + var(--safe-top)) calc(8px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(8px + var(--safe-left));
+      }
+      .poster-pill {
+        padding: 3px 8px;
+        gap: 5px;
+      }
+      .poster-pill .label { font-size: 10px; }
+      .poster-pill .value { font-size: 14px; }
+      .icon-btn { min-width: 36px; min-height: 36px; padding: 4px 8px; font-size: 12px; }
+      .tool-btn { min-height: 38px; padding: 4px 9px; font-size: 11.5px; }
+      #btn-boost { min-width: 138px; min-height: 38px; padding: 4px 10px; }
+      #stamp-log { min-width: 170px; max-width: 220px; padding: 4px 9px; }
+      #stamp-badge { font-size: 12px; }
+      .poster-card { padding: 14px 18px 14px; max-width: 490px; }
+      .poster-title { font-size: 24px; margin-bottom: 4px; }
+      .poster-sub { font-size: 13px; margin-bottom: 10px; }
+      .rules-grid { gap: 6px; margin-bottom: 10px; }
+      .rule-box { padding: 6px 8px; }
+      .rule-box span { font-size: 11.5px; }
+      .cta-btn { min-height: 40px; padding: 7px 20px; font-size: 15px; }
+      #banner-slot { top: calc(48px + var(--safe-top)); }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group">
+        <div class="poster-pill accent-teal">
+          <span class="label">Wave</span>
+          <span id="hud-wave" class="value">1</span>
+          <span class="label" id="hud-progress">0/6</span>
+        </div>
+        <div class="poster-pill">
+          <span class="label">Score</span>
+          <span id="hud-score" class="value">0</span>
+        </div>
+        <div class="poster-pill">
+          <span class="label">Streak</span>
+          <span id="hud-streak" class="value">x1</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="poster-pill accent-coral" aria-label="Shield Integrity">
+          <span class="label">Shield</span>
+          <div id="hud-shields" class="shield-dots"></div>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">SFX ON</button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause Game">PAUSE</button>
+      </div>
+    </div>
+
+    <!-- Center Alert Banner -->
+    <div id="banner-slot">
+      <div id="banner-wind" class="alert-banner wind hidden">Crosswind Gust — Check True Angles!</div>
+      <div id="banner-feedback" class="alert-banner error hidden"></div>
+    </div>
+
+    <!-- Bottom HUD -->
+    <div id="hud-bottom" class="hidden">
+      <div class="tool-dock">
+        <button id="btn-parallel" class="tool-btn on" type="button">
+          <span class="tool-dot"></span>
+          PARALLEL SCAN
+        </button>
+        <button id="btn-square" class="tool-btn on-gold" type="button">
+          <span class="tool-dot"></span>
+          90° SQUARE
+        </button>
+        <button id="btn-boost" type="button">
+          <div class="boost-top">
+            <span>SCANNER BOOST</span>
+            <span id="boost-key-label">[SPACE]</span>
+          </div>
+          <div class="boost-track">
+            <div id="boost-fill"></div>
+          </div>
+        </button>
+      </div>
+
+      <div id="stamp-log">
+        <div class="log-header">RUNWAY LOG STAMP</div>
+        <div id="stamp-badge">AWAITING APPROACH...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="overlay-title" class="overlay-backdrop">
+    <div class="poster-card">
+      <div class="poster-stripe"></div>
+      <div class="poster-kicker">Air Traffic Control • Grade 4 Geometry</div>
+      <h1 class="poster-title">Skyline Geometry Airfield</h1>
+      <p class="poster-sub">
+        Inspect approaching geometric gliders from the glass observation tower and flip runway gates to route each craft into its matching hangar.
+      </p>
+      <div class="rules-grid">
+        <div class="rule-box">
+          <strong>1. Inspect</strong>
+          <span>Use the Parallel-Line Scanner &amp; 90° Square to verify true angles and parallel edges.</span>
+        </div>
+        <div class="rule-box">
+          <strong>2. Flip Gates</strong>
+          <span>Click/tap runway gates or hangars (or press 1–3 / ↑↓) to steer each glider.</span>
+        </div>
+        <div class="rule-box">
+          <strong>3. Boost &amp; Stamp</strong>
+          <span>Use Scanner Boost to slow time during crosswinds and stamp the runway log!</span>
+        </div>
+      </div>
+      <div class="cta-row">
+        <button id="btn-start" class="cta-btn primary" type="button">LAUNCH TOWER</button>
+      </div>
+      <div id="title-controls-hint" class="controls-hint">
+        Click gates or hangars • Keys 1–3 / ↑↓ • Space = Scanner Boost
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="overlay-pause" class="overlay-backdrop hidden">
+    <div class="poster-card">
+      <div class="poster-stripe"></div>
+      <div class="poster-kicker">Tower Standby</div>
+      <h2 class="poster-title">Flight Control Paused</h2>
+      <p class="poster-sub">Airspace held. Resume sorting or restart from Wave 1.</p>
+      <div class="cta-row">
+        <button id="btn-resume" class="cta-btn primary" type="button">RESUME</button>
+        <button id="btn-restart-pause" class="cta-btn secondary" type="button">RESTART</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wave Clear Overlay -->
+  <div id="overlay-wave" class="overlay-backdrop hidden">
+    <div class="poster-card">
+      <div class="poster-stripe"></div>
+      <div class="poster-kicker" id="wave-kicker">Wave 1 Cleared</div>
+      <h2 class="poster-title" id="wave-title">Runway Log Stamped!</h2>
+      <p class="poster-sub" id="wave-next-desc">Next Wave: Acute, Right &amp; Obtuse Triangles</p>
+      <div class="stats-row">
+        <div class="stat-tile">
+          <div class="k">Score</div>
+          <div id="wave-stat-score" class="v">0</div>
+        </div>
+        <div class="stat-tile">
+          <div class="k">Accuracy</div>
+          <div id="wave-stat-acc" class="v">100%</div>
+        </div>
+        <div class="stat-tile">
+          <div class="k">Best Streak</div>
+          <div id="wave-stat-streak" class="v">0</div>
+        </div>
+      </div>
+      <div class="cta-row">
+        <button id="btn-next-wave" class="cta-btn primary" type="button">NEXT WAVE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="overlay-gameover" class="overlay-backdrop hidden">
+    <div class="poster-card">
+      <div class="poster-stripe"></div>
+      <div class="poster-kicker">Shield Integrity Depleted</div>
+      <h2 class="poster-title">Airfield Closed</h2>
+      <p class="poster-sub" id="gameover-msg">Review your flight log and open the runways for another shift!</p>
+      <div class="stats-row">
+        <div class="stat-tile">
+          <div class="k">Final Score</div>
+          <div id="go-stat-score" class="v">0</div>
+        </div>
+        <div class="stat-tile">
+          <div class="k">Waves</div>
+          <div id="go-stat-wave" class="v">1</div>
+        </div>
+        <div class="stat-tile">
+          <div class="k">Sorted</div>
+          <div id="go-stat-sorted" class="v">0</div>
+        </div>
+      </div>
+      <div class="cta-row">
+        <button id="btn-restart-go" class="cta-btn primary" type="button">NEW SHIFT</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
